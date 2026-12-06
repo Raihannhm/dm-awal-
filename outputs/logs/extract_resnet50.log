@@ -1,0 +1,4 @@
+﻿[resnet50] model=torchvision/resnet50 device=cpu
+[resnet50] train (2598, 2048) dalam 108.5s | test (2323, 2048) dalam 96.8s
+[resnet50] rata-rata 41.7 ms/gambar
+[resnet50] cache final tersimpan di D:\Visual_Studio_Code\FP DM\new2\outputs\cache\features\resnet50

@@ -1,0 +1,4 @@
+﻿[efficientnet_b0] model=torchvision/efficientnet_b0 device=cpu
+[efficientnet_b0] train (2598, 1280) dalam 55.4s | test (2323, 1280) dalam 51.2s
+[efficientnet_b0] rata-rata 21.7 ms/gambar
+[efficientnet_b0] cache final tersimpan di D:\Visual_Studio_Code\FP DM\new2\outputs\cache\features\efficientnet_b0

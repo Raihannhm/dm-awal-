@@ -1,0 +1,61 @@
+class_name,coarse_group,class,vertebrate_status
+antelope,Mamalia,Mammalia,vertebrate
+bison,Mamalia,Mammalia,vertebrate
+cat,Mamalia,Mammalia,vertebrate
+chimpanzee,Mamalia,Mammalia,vertebrate
+cockroach,Serangga,Insecta,invertebrate
+coyote,Mamalia,Mammalia,vertebrate
+crow,Burung,Aves,vertebrate
+dog,Mamalia,Mammalia,vertebrate
+dolphin,Mamalia,Mammalia,vertebrate
+dragonfly,Serangga,Insecta,invertebrate
+eagle,Burung,Aves,vertebrate
+flamingo,Burung,Aves,vertebrate
+fly,Serangga,Insecta,invertebrate
+goat,Mamalia,Mammalia,vertebrate
+goldfish,Ikan,Actinopterygii,vertebrate
+goose,Burung,Aves,vertebrate
+gorilla,Mamalia,Mammalia,vertebrate
+grasshopper,Serangga,Insecta,invertebrate
+hamster,Mamalia,Mammalia,vertebrate
+hedgehog,Mamalia,Mammalia,vertebrate
+hippopotamus,Mamalia,Mammalia,vertebrate
+hornbill,Burung,Aves,vertebrate
+jellyfish,Invertebrata Laut,Scyphozoa,invertebrate
+kangaroo,Mamalia,Mammalia,vertebrate
+koala,Mamalia,Mammalia,vertebrate
+leopard,Mamalia,Mammalia,vertebrate
+lion,Mamalia,Mammalia,vertebrate
+lizard,Reptil,Reptilia,vertebrate
+lobster,Invertebrata Laut,Malacostraca,invertebrate
+mosquito,Serangga,Insecta,invertebrate
+moth,Serangga,Insecta,invertebrate
+mouse,Mamalia,Mammalia,vertebrate
+octopus,Invertebrata Laut,Cephalopoda,invertebrate
+okapi,Mamalia,Mammalia,vertebrate
+orangutan,Mamalia,Mammalia,vertebrate
+otter,Mamalia,Mammalia,vertebrate
+owl,Burung,Aves,vertebrate
+ox,Mamalia,Mammalia,vertebrate
+oyster,Invertebrata Laut,Bivalvia,invertebrate
+panda,Mamalia,Mammalia,vertebrate
+parrot,Burung,Aves,vertebrate
+pelecaniformes,Burung,Aves,vertebrate
+pig,Mamalia,Mammalia,vertebrate
+pigeon,Burung,Aves,vertebrate
+porcupine,Mamalia,Mammalia,vertebrate
+rat,Mamalia,Mammalia,vertebrate
+rhinoceros,Mamalia,Mammalia,vertebrate
+sandpiper,Burung,Aves,vertebrate
+seahorse,Ikan,Actinopterygii,vertebrate
+shark,Ikan,Chondrichthyes,vertebrate
+sheep,Mamalia,Mammalia,vertebrate
+snake,Reptil,Reptilia,vertebrate
+squid,Invertebrata Laut,Cephalopoda,invertebrate
+tiger,Mamalia,Mammalia,vertebrate
+turtle,Reptil,Reptilia,vertebrate
+whale,Mamalia,Mammalia,vertebrate
+wolf,Mamalia,Mammalia,vertebrate
+wombat,Mamalia,Mammalia,vertebrate
+woodpecker,Burung,Aves,vertebrate
+zebra,Mamalia,Mammalia,vertebrate

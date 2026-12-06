@@ -1,0 +1,9 @@
+{
+  "backbone": "dinov2_vits14",
+  "model": "timm/vit_small_patch14_dinov2.lvd142m (input 518)",
+  "dim": 384,
+  "n_train": 2598,
+  "n_test": 2323,
+  "device": "cpu",
+  "order_hash": "424c1986040e6684e4326a6592f582ece25d3a0fa4e91c6276b00cda644fc00a"
+}

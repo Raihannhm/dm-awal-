@@ -1,0 +1,44 @@
+ablation,setting,metric,value
+A1_backbone,dinov2_vits14,skor_komposit,0.9583724824893443
+A1_backbone,dinov2_vits14,M5_HA,0.8210064621427273
+A1_backbone,clip_vitb16,skor_komposit,0.5836082332767538
+A1_backbone,clip_vitb16,M5_HA,0.7821582326181158
+A1_backbone,bioclip2,skor_komposit,0.5174735380980646
+A1_backbone,bioclip2,M5_HA,0.7770438881067255
+A1_backbone,resnet50,skor_komposit,0.34435698352517774
+A1_backbone,resnet50,M5_HA,0.7341788810481056
+A1_backbone,efficientnet_b0,skor_komposit,0.29269395009057003
+A1_backbone,efficientnet_b0,M5_HA,0.7560293755871589
+A1_backbone,bioclip,skor_komposit,0.27005506236917626
+A1_backbone,bioclip,M5_HA,0.7622594319428592
+A2_PCA,"dim=tanpa,whiten=False",skor_ablation,0.6666666666666666
+A2_PCA,"dim=64,whiten=False",skor_ablation,0.44044768332013423
+A2_PCA,"dim=128,whiten=False",skor_ablation,0.4304553964007101
+A2_PCA,"dim=64,whiten=True",skor_ablation,0.3921974913269904
+A2_PCA,"dim=128,whiten=True",skor_ablation,0.37454521866883667
+A2_PCA,"dim=256,whiten=True",skor_ablation,0.35832389326642905
+A2_PCA,"dim=256,whiten=False",skor_ablation,0.3476633758151671
+A3_linkage,average,skor_linkage,1.0
+A3_linkage,complete,skor_linkage,0.3676137403197515
+A3_linkage,ward,skor_linkage,0.0
+A4_threshold,formula A,retention,0.8610060516732793
+A4_threshold,formula A,mislabeling,0.07197224236506145
+A4_threshold,formula A,HA,0.840878556172053
+A4_threshold,formula B,retention,0.8948821961695151
+A4_threshold,formula B,mislabeling,0.09913468250721125
+A4_threshold,formula B,HA,0.8531158963839213
+A4_threshold,formula C,retention,0.9306190055638547
+A4_threshold,formula C,mislabeling,0.11744859895712773
+A4_threshold,formula C,HA,0.8490122059981028
+A5_margin,tanpa margin,retention,0.9306190055638547
+A5_margin,tanpa margin,mislabeling,0.11744859895712773
+A5_margin,tanpa margin,HA,0.8490122059981028
+A5_margin,margin=0.05,retention,0.913480896100388
+A5_margin,margin=0.05,mislabeling,0.10766239040983784
+A5_margin,margin=0.05,HA,0.8495590388774872
+A5_margin,margin=0.1,retention,0.8823223727186909
+A5_margin,margin=0.1,mislabeling,0.08938457655632526
+A5_margin,margin=0.1,HA,0.8505633572737376
+A5_margin,margin=0.2,retention,0.7825609233921744
+A5_margin,margin=0.2,mislabeling,0.06147788976091839
+A5_margin,margin=0.2,HA,0.851865162452062

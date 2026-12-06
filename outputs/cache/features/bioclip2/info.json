@@ -1,0 +1,9 @@
+{
+  "backbone": "bioclip2",
+  "model": "open_clip/hf-hub:imageomics/bioclip-2",
+  "dim": 768,
+  "n_train": 2598,
+  "n_test": 2323,
+  "device": "cpu",
+  "order_hash": "424c1986040e6684e4326a6592f582ece25d3a0fa4e91c6276b00cda644fc00a"
+}

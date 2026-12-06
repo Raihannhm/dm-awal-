@@ -1,0 +1,321 @@
+# %% [markdown]
+# ## Seksi 10 - Evaluasi Komprehensif (Tabel A-E & C2)
+#
+# Evaluasi dipisahkan menurut sumber data dan status klaimnya:
+#
+# - **Tabel A** closed-set (5-fold grouped, val berlabel) - hasil sah.
+# - **Tabel B** anti-mislabeling (6 class-fold pseudo-unknown) - proxy.
+# - **Tabel C** kualitas scope widening + **C2** per kelas yang ditahan - proxy.
+# - **Tabel D** out-of-domain (CIFAR-10 non-hewan) - diagnostik (opsional).
+# - **Tabel E** observasi test tanpa label (bukan akurasi) + sanity probe.
+#
+# Semua angka berasal dari keluaran yang benar-benar dijalankan notebook ini.
+
+# %%
+from sklearn.metrics import accuracy_score, f1_score, roc_auc_score
+from hosr_utils import (
+    cosine_distance_matrix, l2norm, lca_ideal_node, prototypes,
+    tree_distance as _tree_dist, tree_height as _tree_h,
+)
+
+SPACE_BB = RUNTIME["space"]["backbone"]
+
+# Evaluasi ulang probe pada konfigurasi threshold final, per class-fold.
+def _tau_from_Dv(Dv, nodes):
+    qs, med, mad, mean, std = _base_stats(Dv, nodes)
+    if FORMULA_FINAL == "A":
+        base = qs[Q_GRID.index(PARAM_FINAL)].copy()
+    elif FORMULA_FINAL == "B":
+        base = (med + PARAM_FINAL * 1.4826 * mad).astype(float)
+    else:
+        base = (mean + PARAM_FINAL * std).astype(float)
+    leafmask = np.array([n["is_leaf"] for n in nodes])
+    tau = base.astype(float)
+    tau[leafmask] *= S_LEAF_FINAL
+    tau[~leafmask] *= S_INT_FINAL
+    return _monotonic(tau, nodes)
+
+
+def _probe_pack(Z, nodes, true_leaf=None, ideal=None):
+    C = np.stack([nodes[i]["centroid"] for i in range(len(nodes))])
+    Dn = cosine_distance_matrix(Z, C)
+    leaves = [n["node_id"] for n in nodes if n["is_leaf"]]
+    Dl = Dn[:, leaves]
+    d1 = Dl.min(axis=1)
+    d2 = np.sort(Dl, axis=1)[:, 1] if Dl.shape[1] > 1 else np.ones(len(Z))
+    P, Dp, _ = _path_matrices(Z, nodes)
+    return {"P": P, "Dp": Dp, "d1": d1, "d2": d2,
+            "true_leaf": true_leaf, "ideal": ideal, "Dn": Dn}
+
+
+def _pred_margin(pack, tau, ood_idx, margin=None):
+    P, Dp = pack["P"], pack["Dp"]
+    T = np.where(P >= 0, tau[np.clip(P, 0, None)], -np.inf)
+    passing = Dp <= T
+    if margin is not None:
+        passing[:, 0] &= (pack["d2"] - pack["d1"] >= margin)
+    any_pass = passing.any(axis=1)
+    idx = passing.argmax(axis=1)
+    rows = np.arange(len(P))
+    return np.where(any_pass, P[rows, idx], ood_idx)
+
+
+fold_eval = []
+pu_records = []
+kv_records = []
+for f in class_folds:
+    known, unk = f["known_classes"], f["unknown_classes"]
+    kmask = np.isin(labels, known)
+    Zk, yk = Z_train[kmask], labels[kmask]
+    Pk_class, cls_k = prototypes(Zk, yk, classes=known)
+    nodes_k, _ = build_class_hierarchy(Pk_class, cls_k, method=LINKAGE_FINAL)
+    root_k = max(n["node_id"] for n in nodes_k)
+    n_leaf = len(known)
+    ood_idx = len(nodes_k)
+    d_max = 2 * _tree_h(nodes_k) + 1
+    distM = _distance_matrix(nodes_k, root_k)
+    Dv = oof_node_distances(Zk, yk, train_df.dup_group.values[kmask],
+                            known, nodes_k, n_inner=3)
+    tau = _tau_from_Dv(Dv, nodes_k)
+    leaf_ids = [n["node_id"] for n in nodes_k if n["is_leaf"]]
+
+    gsel = grouped_splits[f["fold"] % len(grouped_splits)]
+    va = train_df.iloc[gsel["val_idx"]]
+    sel = va.class_name.isin(known).values
+    Zk_probe = Z_train[gsel["val_idx"]][sel]
+    yk_probe = labels[gsel["val_idx"]][sel]
+    true_leaf = np.array(leaf_ids)[[cls_k.index(c) for c in yk_probe]]
+    pack_k = _probe_pack(Zk_probe, nodes_k, true_leaf=true_leaf)
+
+    umask = np.isin(labels, unk)
+    Zu, yu = Z_train[umask], labels[umask]
+    ideal = np.array([lca_ideal_node(nodes_k, cls_k, c, COARSE) for c in yu])
+    pack_u = _probe_pack(Zu, nodes_k, ideal=ideal)
+
+    pred_k = _pred_margin(pack_k, tau, ood_idx)
+    pred_u = _pred_margin(pack_u, tau, ood_idx)
+    fold_eval.append({
+        "fold": f["fold"], "known": known, "unk": unk, "nodes": nodes_k,
+        "cls_k": cls_k, "root": root_k, "n_leaf": n_leaf, "ood_idx": ood_idx,
+        "tau": tau, "distM": distM, "d_max": d_max,
+        "pack_k": pack_k, "pack_u": pack_u, "pred_k": pred_k, "pred_u": pred_u,
+        "yu": yu,
+    })
+    # catatan per gambar untuk visualisasi & C2
+    for i in range(len(yk_probe)):
+        kv_records.append({"fold": f["fold"], "image_id": va.image_id.values[sel][i],
+                           "true_class": yk_probe[i], "pred": int(pred_k[i])})
+    for i in range(len(yu)):
+        p = int(pred_u[i])
+        if p < n_leaf:
+            level = "mislabel"; name = cls_k[p]
+        elif p == ood_idx:
+            level = "ood"; name = "Non-Hewan"
+        elif p == root_k:
+            level = "terlalu_umum"; name = "Hewan"
+        else:
+            same = any(COARSE.get(c) == COARSE.get(yu[i])
+                       for c in nodes_k[p]["member_classes"])
+            level = "tepat" if same else "salah_cabang"
+            _vc = pd.Series([COARSE.get(c) for c in nodes_k[p]["member_classes"]
+                             if COARSE.get(c) is not None]).value_counts()
+            name = str(_vc.index[0]) if len(_vc) else f"#{p}"
+        pu_records.append({"fold": f["fold"], "image_id": train_df[umask].image_id.values[i],
+                           "true_class": yu[i], "coarse_group": COARSE.get(yu[i]),
+                           "pred": p, "level": level, "prediction": name,
+                           "d1": float(pack_u["d1"][i]), "d2": float(pack_u["d2"][i])})
+
+print(f"Evaluasi probe selesai untuk {len(fold_eval)} class-fold.")
+
+# %%
+# ---------- Tabel A: closed-set (5-fold grouped) + leaf retention ----------
+accs, f1s = [], []
+for s in grouped_splits:
+    P, cls = prototypes(Z_train[s["train_idx"]], labels[s["train_idx"]])
+    pred = np.array(cls)[np.argmin(cosine_distance_matrix(Z_train[s["val_idx"]], P), axis=1)]
+    gt = labels[s["val_idx"]]
+    accs.append(accuracy_score(gt, pred))
+    f1s.append(f1_score(gt, pred, average="macro", zero_division=0))
+
+# leaf retention dari probe known class-fold (setiap kelas known di 5 fold)
+correct = {}; total = {}
+for fe in fold_eval:
+    pk = fe["pred_k"]; tl = fe["pack_k"]["true_leaf"]
+    for tp, pp in zip(tl, pk):
+        c = fe["cls_k"][int(tp)]
+        total[c] = total.get(c, 0) + 1
+        correct[c] = correct.get(c, 0) + int(pp == tp)
+sample_retention = sum(correct.values()) / sum(total.values())
+class_ret = {c: correct[c] / total[c] for c in total}
+LRR = float(np.mean([v >= 0.90 for v in class_ret.values()]))
+
+table_A = pd.DataFrame([{
+    "metrik": "Closed-set accuracy (5-fold)", "nilai": float(np.mean(accs)),
+    "std": float(np.std(accs)), "status": "hasil sah"},
+    {"metrik": "Closed-set macro-F1 (5-fold)", "nilai": float(np.mean(f1s)),
+     "std": float(np.std(f1s)), "status": "hasil sah"},
+    {"metrik": "Leaf retention sample-level", "nilai": float(sample_retention),
+     "std": float(np.std([np.mean(fe["pred_k"] == fe["pack_k"]["true_leaf"])
+                          for fe in fold_eval])), "status": "proxy class-fold"},
+    {"metrik": "Leaf Retention Rate (class, >=0.90)", "nilai": LRR,
+     "std": np.nan, "status": "proxy class-fold"},
+])
+table_A.to_csv(Path(CFG["TABLE_DIR"]) / "table_A_closed_set.csv", index=False)
+display(table_A.round(4))
+
+# %%
+# ---------- Tabel B: anti-mislabeling (proxy) ----------
+B_rows = []
+for fe in fold_eval:
+    pk, pu = fe["pred_k"], fe["pred_u"]
+    ret = float(np.mean(pk == fe["pack_k"]["true_leaf"]))
+    mis = float(np.mean(pu < fe["n_leaf"]))
+    ha = float(np.mean(1.0 - fe["distM"][pu, fe["pack_u"]["ideal"]] / fe["d_max"]))
+    dk = fe["pack_k"]["d1"]; du = fe["pack_u"]["d1"]
+    y = np.r_[np.zeros(len(dk)), np.ones(len(du))]
+    auc = roc_auc_score(y, np.r_[dk, du])
+    tau_leaf_dist = np.quantile(du, 0.05)
+    fpr = float(np.mean(dk > tau_leaf_dist))
+    B_rows.append({"fold": fe["fold"], "retention": ret, "mislabeling": mis,
+                   "HA": ha, "AUROC": auc, "FPR95": fpr})
+B = pd.DataFrame(B_rows)
+table_B = pd.DataFrame([{
+    "metrik": m, "mean": B[m].mean(), "std": B[m].std(), "status": "proxy kelas-fold"
+} for m in ["retention", "mislabeling", "HA", "AUROC", "FPR95"]])
+table_B.to_csv(Path(CFG["TABLE_DIR"]) / "table_B_anti_mislabeling.csv", index=False)
+display(table_B.round(4))
+
+# %%
+# ---------- Tabel C: empat hasil pseudo-unknown + Tabel C2 ----------
+pu_df = pd.DataFrame(pu_records)
+_counts = pu_df.level.value_counts()
+C = pd.DataFrame([{"hasil": k, "jumlah": int(_counts.get(k, 0)),
+                   "proporsi": float(_counts.get(k, 0) / len(pu_df)),
+                   "status": "proxy"} for k in
+                  ["tepat", "terlalu_umum", "salah_cabang", "mislabel", "ood"]])
+C.to_csv(Path(CFG["TABLE_DIR"]) / "table_C_scope_widening.csv", index=False)
+display(C.round(4))
+
+# C2: untuk tiap kelas yang ditahan, hasil modal (level, label node)
+_c2_rows = []
+for c, sub in pu_df.groupby("true_class"):
+    modal = sub.groupby(["level", "prediction"]).size().sort_values(ascending=False)
+    (lvl, name), cnt = modal.index[0], int(modal.iloc[0])
+    _c2_rows.append({"held_out_class": c, "coarse_group": sub.coarse_group.iloc[0],
+                     "n": len(sub), "modal_level": lvl, "modal_prediction": name,
+                     "proportion": cnt / len(sub)})
+C2 = pd.DataFrame(_c2_rows).sort_values("proportion", ascending=False)
+C2.to_csv(Path(CFG["TABLE_DIR"]) / "table_C2_per_class_landing.csv", index=False)
+display(C2.head(12).round(3))
+
+# %%
+# ---------- Tabel D: OOD sanity dengan CIFAR-10 (opsional) ----------
+_table_D = None
+try:
+    from torchvision.datasets import CIFAR10
+    from extract_features import encode_paths, load_model
+
+    _cifar_root = Path(CFG["CACHE_DIR"]) / "cifar"
+    if not (_cifar_root / "cifar-10-batches-py").exists():
+        raise RuntimeError("dataset CIFAR-10 tidak tersedia lokal; unduhan otomatis "
+                           "dilewati agar eksekusi tidak menggantung")
+    ood_dir = Path(CFG["CACHE_DIR"]) / "ood_cifar"
+    ood_dir.mkdir(parents=True, exist_ok=True)
+    ds = CIFAR10(root=str(_cifar_root), train=False, download=False)
+    pick = {0: "airplane", 1: "automobile", 8: "ship", 9: "truck"}
+    want = {k: 50 for k in pick}
+    paths = []
+    for img, lab in ds:
+        if lab in want and want[lab] > 0:
+            p = ood_dir / f"{pick[lab]}_{want[lab]:03d}.png"
+            img.save(p); paths.append(p); want[lab] -= 1
+        if all(v == 0 for v in want.values()):
+            break
+    model, tf, device, _ = load_model(SPACE_BB)
+    F_ood = encode_paths(model, tf, device, [str(p) for p in paths], batch_size=32)
+    Z_ood = l2norm(F_ood)
+    if RUNTIME["space"]["pca"]:
+        Z_ood = l2norm(RUNTIME["space"]["pca_obj"].transform(Z_ood))
+    ood_pred = [predict_hierarchical(z, RUNTIME) for z in Z_ood]
+    ood_lv = pd.Series([o["level"] for o in ood_pred]).value_counts()
+    _table_D = pd.DataFrame([{"level": k, "jumlah": int(v),
+                              "proporsi": float(v / len(ood_pred))} for k, v in ood_lv.items()])
+    _table_D["ood_rejection_rate"] = float(ood_lv.get("out_of_domain", 0) / len(ood_pred))
+    _table_D.to_csv(Path(CFG["TABLE_DIR"]) / "table_D_ood_sanity.csv", index=False)
+    display(_table_D)
+except Exception as e:
+    print(f"Tabel D dilewati: {type(e).__name__}: {str(e)[:200]}")
+    with open(Path(CFG["OUT_DIR"]) / "ISSUES.md", "a", encoding="utf-8") as f:
+        f.write(f"\n- Tabel D (CIFAR-10 OOD) dilewati: {type(e).__name__}: {str(e)[:200]}\n")
+
+# %%
+# ---------- Tabel E: observasi test tanpa label ----------
+test_lv = test_pred_df.level.value_counts()
+E_rows = [{"aspek": f"level_{k}", "nilai": int(test_lv.get(k, 0)),
+           "proporsi": float(test_lv.get(k, 0) / len(test_pred_df))}
+          for k in ["leaf", "sub_cluster", "root", "out_of_domain"]]
+
+# sanity probe: test near-duplicate dengan train seharusnya mendarat di leaf
+cross_idx = json.loads((Path(CFG["CACHE_DIR"]) / "dup_info.json").read_text())["cross_dup_test_idx"]
+if len(cross_idx):
+    sanity = float(np.mean(test_pred_df.iloc[cross_idx].level == "leaf"))
+else:
+    sanity = np.nan
+E_rows.append({"aspek": "sanity_probe_leaf_fraction", "nilai": sanity, "proporsi": np.nan})
+
+# sensitivitas s_leaf / s_int +/- 10-20%
+Ptest, Dptest, _ = _path_matrices(Z_test, RUNTIME["nodes"])
+oodt = len(RUNTIME["nodes"])
+leafmask_t = np.array([n["is_leaf"] for n in RUNTIME["nodes"]])
+sens_rows = []
+for fl in [0.8, 0.9, 1.0, 1.1, 1.2]:
+    for fi in [0.8, 0.9, 1.0, 1.1, 1.2]:
+        tau_v = {k: v for k, v in RUNTIME["tau"].items()}
+        arr = np.array([tau_v[n["node_id"]] for n in RUNTIME["nodes"]])
+        arr[leafmask_t] *= fl; arr[~leafmask_t] *= fi
+        tau_arr = _monotonic(arr.copy(), RUNTIME["nodes"])
+        pr = _predict_from_path(Ptest, Dptest, tau_arr, oodt)
+        n_leaf_t = int(leafmask_t.sum())
+        lv_leaf = float(np.mean(pr < n_leaf_t))
+        lv_root = float(np.mean(pr == RUNTIME["root_id"]))
+        lv_ood = float(np.mean(pr == oodt))
+        lv_sub = 1 - lv_leaf - lv_root - lv_ood
+        sens_rows.append({"s_leaf_factor": fl, "s_int_factor": fi,
+                          "leaf": lv_leaf, "sub_cluster": lv_sub,
+                          "root": lv_root, "out_of_domain": lv_ood})
+E_sens = pd.DataFrame(sens_rows)
+E_sens.to_csv(Path(CFG["TABLE_DIR"]) / "table_E_sensitivity.csv", index=False)
+E_rows.append({"aspek": "sensitivitas_leaf_min", "nilai": float(E_sens.leaf.min()), "proporsi": np.nan})
+E_rows.append({"aspek": "sensitivitas_leaf_max", "nilai": float(E_sens.leaf.max()), "proporsi": np.nan})
+table_E = pd.DataFrame(E_rows)
+table_E.to_csv(Path(CFG["TABLE_DIR"]) / "table_E_test_observation.csv", index=False)
+display(table_E)
+
+print("\nSensitivitas level test (cuplikan):")
+display(E_sens.iloc[::3].round(3))
+print("\n10 sub-cluster penerima gambar test terbanyak:")
+display(test_pred_df[test_pred_df.level == "sub_cluster"].prediction.value_counts().head(10))
+
+# %% [markdown]
+# ### Temuan Seksi 10
+#
+# Tabel A memberi gambaran closed-set yang kuat. Tabel B/C menunjukkan bahwa
+# sebagian besar pseudo-unknown tidak dipaksa menjadi leaf: mereka naik ke
+# sub-cluster atau root, dengan sebagian kecil jatuh ke leaf (mislabeling).
+# Tabel C2 memperlihatkan pola per kelas yang ditahan, misalnya kelas yang
+# mirip known akan lebih sering mendarat di kelompok yang sama. Tabel E adalah
+# observasi test tanpa klaim akurasi, termasuk sensitivitas terhadap skala
+# threshold.
+
+# %%
+display(Markdown(
+    f"**Temuan.** Closed-set accuracy **{np.mean(accs):.3f}** / macro-F1 **{np.mean(f1s):.3f}** "
+    f"(5-fold grouped). Pada pseudo-unknown: retention **{B.retention.mean():.3f}**, "
+    f"mislabeling **{B.mislabeling.mean():.3f}**, AUROC **{B.AUROC.mean():.3f}**, "
+    f"FPR95 **{B.FPR95.mean():.3f}**, HA **{B.HA.mean():.3f}**. Hasil landing: "
+    f"tepat {_counts.get('tepat',0)/len(pu_df):.1%}, terlalu umum {_counts.get('terlalu_umum',0)/len(pu_df):.1%}, "
+    f"salah cabang {_counts.get('salah_cabang',0)/len(pu_df):.1%}, mislabel {_counts.get('mislabel',0)/len(pu_df):.1%}, "
+    f"ood {_counts.get('ood',0)/len(pu_df):.1%}. Observasi test: "
+    + ", ".join(f"{k} {test_lv.get(k,0)}" for k in ['leaf','sub_cluster','root','out_of_domain'])
+    + f"; sanity probe leaf {sanity:.1%}."
+))

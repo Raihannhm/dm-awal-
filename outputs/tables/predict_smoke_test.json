@@ -1,0 +1,96 @@
+[
+  {
+    "prediction": "antelope",
+    "level": "leaf",
+    "node_id": 0,
+    "distance": 0.3878006935119629,
+    "threshold": 0.5323398911815849,
+    "nearest_leaf": "antelope",
+    "nearest_leaf_distance": 0.3878006935119629,
+    "path": [
+      0
+    ],
+    "image_id": "train/antelope/02f4b3be2d.jpg",
+    "split": "train",
+    "true_class": "antelope"
+  },
+  {
+    "prediction": "moth",
+    "level": "leaf",
+    "node_id": 30,
+    "distance": 0.24152040481567383,
+    "threshold": 0.666705909903128,
+    "nearest_leaf": "moth",
+    "nearest_leaf_distance": 0.24152040481567383,
+    "path": [
+      30
+    ],
+    "image_id": "train/moth/52bf796280.jpg",
+    "split": "train",
+    "true_class": "moth"
+  },
+  {
+    "prediction": "goose",
+    "level": "leaf",
+    "node_id": 15,
+    "distance": 0.34550172090530396,
+    "threshold": 0.6108072342048126,
+    "nearest_leaf": "goose",
+    "nearest_leaf_distance": 0.34550172090530396,
+    "path": [
+      15
+    ],
+    "image_id": "train/goose/013aff2835.jpg",
+    "split": "pseudo_unknown",
+    "true_class": "goose"
+  },
+  {
+    "prediction": "goose",
+    "level": "leaf",
+    "node_id": 15,
+    "distance": 0.2103404998779297,
+    "threshold": 0.6108072342048126,
+    "nearest_leaf": "goose",
+    "nearest_leaf_distance": 0.2103404998779297,
+    "path": [
+      15
+    ],
+    "image_id": "train/goose/01b2629c8f.jpg",
+    "split": "pseudo_unknown",
+    "true_class": "goose"
+  },
+  {
+    "prediction": "kangaroo",
+    "level": "leaf",
+    "node_id": 23,
+    "distance": 0.2743335962295532,
+    "threshold": 0.5093422458300991,
+    "nearest_leaf": "kangaroo",
+    "nearest_leaf_distance": 0.2743335962295532,
+    "path": [
+      23
+    ],
+    "image_id": "test/0009fc27d9.jpg",
+    "split": "test",
+    "true_class": null
+  },
+  {
+    "prediction": "Vertebrata",
+    "level": "sub_cluster",
+    "node_id": 117,
+    "distance": 0.962580244988203,
+    "threshold": 0.9885393644789761,
+    "nearest_leaf": "lobster",
+    "nearest_leaf_distance": 0.5880931317806244,
+    "path": [
+      28,
+      98,
+      106,
+      114,
+      117
+    ],
+    "image_id": "test/4d02dfebb4.jpg",
+    "split": "test",
+    "true_class": null
+  }
+]
