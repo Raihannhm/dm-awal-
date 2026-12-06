@@ -8,7 +8,7 @@
 # Algoritma `auto_label_nodes`:
 # 1. Untuk tiap node internal, cari tingkat taksonomi **paling spesifik dulu**
 #    (`coarse_group` -> `class` -> `vertebrate_status`) yang mayoritasnya
-#    (>= 0.75) satu nilai; label = nama Indonesia nilai tersebut.
+#    (>= 0.90) satu nilai; label = nama Indonesia nilai tersebut.
 # 2. Node **aktif** jika `n_anggota >= 3`, punya label, dan labelnya berbeda
 #    dari parent (rantai label sama: hanya yang paling atas aktif), atau node
 #    adalah root.
@@ -40,7 +40,7 @@ LEVELS = ["coarse_group", "class", "vertebrate_status"]
 
 
 def auto_label_nodes(tree_nodes, taxonomy_lookup, levels=LEVELS,
-                     purity_min=0.75, min_members=3):
+                     purity_min=0.90, min_members=3):
     """Isi label & aktif untuk tiap node internal (draft taksonomi)."""
     by_id = {int(n["node_id"]): n for n in tree_nodes}
     out = {}
@@ -79,6 +79,18 @@ def auto_label_nodes(tree_nodes, taxonomy_lookup, levels=LEVELS,
 
 
 auto = auto_label_nodes(tree["nodes"], tax_lookup)
+
+# Konsistensi taksonomi: node aktif berlabel Burung tidak boleh memuat reptil,
+# dan node aktif berlabel Mamalia tidak boleh memuat kelas non-Mamalia.
+for _nid, _info in auto.items():
+    if not _info.get("active"):
+        continue
+    _members = nodes[_nid]["member_classes"]
+    if _info.get("label") == "Burung":
+        assert "lizard" not in _members, f"node {_nid} Burung memuat lizard"
+    if _info.get("label") == "Mamalia":
+        _non = [c for c in _members if COARSE.get(c) != "Mamalia"]
+        assert not _non, f"node {_nid} Mamalia memuat non-Mamalia: {_non}"
 
 # %%
 # Tulis configs/hierarchy_labels.json (kecuali sudah reviewed:true).
@@ -123,33 +135,71 @@ preview.to_csv(Path(CFG["TABLE_DIR"]) / "hierarchy_labels_preview.csv", index=Fa
 
 active_rows = preview[preview.aktif].sort_values("n_anggota", ascending=False)
 print(f"Node aktif: {len(active_rows)}")
-display(active_rows.reset_index(drop=True))
+print("Tabel node aktif (id, label, jumlah anggota, purity):")
+display(active_rows[["node_id", "label", "n_anggota", "purity"]].reset_index(drop=True))
 
 # %%
-# Dendrogram horizontal besar berlabel (Fase 3: belum menampilkan threshold).
-from collections import OrderedDict
+# Dendrogram horizontal besar berlabel, DIGAMBAR MANUAL dari matriks linkage.
+# Urutan icoord scipy BUKAN urutan merge, sehingga node_id tidak boleh ditebak
+# dari indeks icoord. Di sini node_id = n + urutan baris linkage (benar), dan
+# geometri diverifikasi terhadap tree.json sebelum digambar.
 from scipy.cluster.hierarchy import dendrogram
 
 grp_colors = {g: c for g, c in zip(sorted(set(COARSE.values())), plt.cm.tab10.colors)}
+
+
+def node_color(nid):
+    """Warna = coarse_group mayoritas node; abu-abu bila purity < 0.9."""
+    members = nodes[nid]["member_classes"]
+    vals = [COARSE.get(c) for c in members if COARSE.get(c) is not None]
+    if not vals:
+        return "#999999"
+    vc = pd.Series(vals).value_counts()
+    purity = int(vc.iloc[0]) / len(vals)
+    if purity < 0.9:
+        return "#999999"
+    return grp_colors.get(vc.index[0], "#999999")
+
+
+leaves = dendrogram(linkage_matrix, no_plot=True)["leaves"]
+n = len(CLASSES)
+ypos = {leaf_id: i for i, leaf_id in enumerate(leaves)}
+xpos = {i: 0.0 for i in range(n)}
+
+# Verifikasi: himpunan daun di bawah tiap node yang digambar == tree.json.
+_drawn = {i: {i} for i in range(n)}
+for k, (a, b, d, _cnt) in enumerate(linkage_matrix):
+    nid, a, b = n + k, int(a), int(b)
+    _drawn[nid] = _drawn[a] | _drawn[b]
+    member_drawn = {CLASSES[i] for i in _drawn[nid]}
+    assert member_drawn == set(nodes[nid]["member_classes"]), (
+        f"node {nid}: geometri {sorted(member_drawn)} != "
+        f"tree {sorted(nodes[nid]['member_classes'])}")
+
 fig, ax = plt.subplots(figsize=(17, 22))
-dendro = dendrogram(linkage_matrix, orientation="left", labels=CLASSES,
-                    color_threshold=0.7 * linkage_matrix[:, 2].max(),
-                    above_threshold_color="#666666", ax=ax)
-# Warnai nama leaf sesuai coarse_group.
-for tick in ax.get_ymajorticklabels():
-    tick.set_color(grp_colors.get(COARSE.get(tick.get_text()), "#222222"))
-    tick.set_fontsize(9)
-n_leaf = len(CLASSES)
-# node_id di tiap percabangan + nama sub-cluster aktif dalam kotak.
-for i, (icoord, dcoord) in enumerate(zip(dendro["icoord"], dendro["dcoord"])):
-    nid = n_leaf + i
-    x, y = max(dcoord), np.mean(icoord)
-    ax.text(x + 0.004, y, f"#{nid}", fontsize=6.5, color="#555555", va="center")
+for k, (a, b, d, _cnt) in enumerate(linkage_matrix):
+    nid, a, b = n + k, int(a), int(b)
+    ypos[nid] = (ypos[a] + ypos[b]) / 2.0
+    xpos[nid] = float(d)
+    col = node_color(nid)
+    for c in (a, b):
+        ax.plot([xpos[c], d], [ypos[c], ypos[c]], color=col, lw=1.6)
+    ax.plot([d, d], [ypos[a], ypos[b]], color=col, lw=1.6)
+    ax.text(d + 0.004, ypos[nid], f"#{nid}", fontsize=6.5, color="#555555", va="center")
     info = auto.get(nid)
     if info and info["active"] and info["label"]:
-        ax.text(x + 0.030, y, f" {info['label']} ", fontsize=8.5, fontweight="bold",
+        ax.text(d + 0.030, ypos[nid], f" {info['label']} ", fontsize=8.5, fontweight="bold",
                 va="center", ha="left", color="black",
                 bbox=dict(boxstyle="round,pad=0.25", fc="#fff3b0", ec="#b58900", lw=1.2))
+
+# yticks = posisi daun dengan nama kelas, diwarnai per coarse_group.
+_order = sorted(range(n), key=lambda i: ypos[i])
+ax.set_yticks([ypos[i] for i in _order])
+ax.set_yticklabels([CLASSES[i] for i in _order], fontsize=9)
+for tick, leaf_id in zip(ax.get_yticklabels(), _order):
+    tick.set_color(grp_colors.get(COARSE.get(CLASSES[leaf_id]), "#222222"))
+    tick.set_fontsize(9)
+ax.invert_xaxis()
 ax.set_title(f"Dendrogram Hierarki 60 Kelas (linkage={LINKAGE_FINAL}) - "
              f"label sub-cluster aktif (draft taksonomi)", fontsize=14, pad=12)
 ax.set_xlabel("Jarak cosine (merge distance)", fontsize=11)
@@ -161,6 +211,11 @@ ax.legend(handles, list(grp_colors), title="coarse_group", loc="lower right",
 fig.tight_layout()
 fig.savefig(Path(CFG["FIG_DIR"]) / "dendrogram_labeled.png", bbox_inches="tight")
 plt.show()
+
+# Verifikasi cepat: cetak anggota node kunci yang diminta.
+for _nid in [65, 72, 106, 112]:
+    if _nid in nodes:
+        print(f"#{_nid}: {', '.join(nodes[_nid]['member_classes'])}")
 
 # %%
 # Tabel ringkas kelompok rapi vs campur: purity node aktif terendah.
@@ -174,7 +229,7 @@ display(_diag.sort_values("purity").head(6).reset_index(drop=True))
 #
 # Setiap node internal memperoleh draft nama. Node yang anggotanya didominasi
 # satu `coarse_group` mendapat nama kelompok (mis. Burung/Serangga), sedangkan
-# node campuran yang belum mencapai purity 0.75 diberi label pada tingkat
+# node campuran yang belum mencapai purity 0.90 diberi label pada tingkat
 # Linnaean atau status vertebrata. Hanya node yang makna-nya cukup jelas yang
 # ditandai `active`, sehingga output scope widening tidak memaksa pengguna
 # membaca node perantara yang tidak informatif.

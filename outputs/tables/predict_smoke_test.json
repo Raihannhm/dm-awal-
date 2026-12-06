@@ -3,10 +3,10 @@
     "prediction": "antelope",
     "level": "leaf",
     "node_id": 0,
-    "distance": 0.3878006935119629,
-    "threshold": 0.5323398911815849,
+    "distance": 0.2619354724884033,
+    "threshold": 0.3941253461360931,
     "nearest_leaf": "antelope",
-    "nearest_leaf_distance": 0.3878006935119629,
+    "nearest_leaf_distance": 0.2619354724884033,
     "path": [
       0
     ],
@@ -18,10 +18,10 @@
     "prediction": "moth",
     "level": "leaf",
     "node_id": 30,
-    "distance": 0.24152040481567383,
-    "threshold": 0.666705909903128,
+    "distance": 0.24537765979766846,
+    "threshold": 0.5131260691404342,
     "nearest_leaf": "moth",
-    "nearest_leaf_distance": 0.24152040481567383,
+    "nearest_leaf_distance": 0.24537765979766846,
     "path": [
       30
     ],
@@ -30,43 +30,43 @@
     "true_class": "moth"
   },
   {
-    "prediction": "goose",
+    "prediction": "antelope",
     "level": "leaf",
-    "node_id": 15,
-    "distance": 0.34550172090530396,
-    "threshold": 0.6108072342048126,
-    "nearest_leaf": "goose",
-    "nearest_leaf_distance": 0.34550172090530396,
+    "node_id": 0,
+    "distance": 0.2619354724884033,
+    "threshold": 0.3941253461360931,
+    "nearest_leaf": "antelope",
+    "nearest_leaf_distance": 0.2619354724884033,
     "path": [
-      15
+      0
     ],
-    "image_id": "train/goose/013aff2835.jpg",
+    "image_id": "train/antelope/02f4b3be2d.jpg",
     "split": "pseudo_unknown",
-    "true_class": "goose"
+    "true_class": "antelope"
   },
   {
-    "prediction": "goose",
+    "prediction": "antelope",
     "level": "leaf",
-    "node_id": 15,
-    "distance": 0.2103404998779297,
-    "threshold": 0.6108072342048126,
-    "nearest_leaf": "goose",
-    "nearest_leaf_distance": 0.2103404998779297,
+    "node_id": 0,
+    "distance": 0.34342360496520996,
+    "threshold": 0.3941253461360931,
+    "nearest_leaf": "antelope",
+    "nearest_leaf_distance": 0.34342360496520996,
     "path": [
-      15
+      0
     ],
-    "image_id": "train/goose/01b2629c8f.jpg",
+    "image_id": "train/antelope/03d7fc0888.jpg",
     "split": "pseudo_unknown",
-    "true_class": "goose"
+    "true_class": "antelope"
   },
   {
     "prediction": "kangaroo",
     "level": "leaf",
     "node_id": 23,
-    "distance": 0.2743335962295532,
-    "threshold": 0.5093422458300991,
+    "distance": 0.2524968385696411,
+    "threshold": 0.4007133671760559,
     "nearest_leaf": "kangaroo",
-    "nearest_leaf_distance": 0.2743335962295532,
+    "nearest_leaf_distance": 0.2524968385696411,
     "path": [
       23
     ],
@@ -75,19 +75,20 @@
     "true_class": null
   },
   {
-    "prediction": "Vertebrata",
-    "level": "sub_cluster",
-    "node_id": 117,
-    "distance": 0.962580244988203,
-    "threshold": 0.9885393644789761,
+    "prediction": "Hewan",
+    "level": "root",
+    "node_id": 118,
+    "distance": 0.9637547209858894,
+    "threshold": 1.0976001499471066,
     "nearest_leaf": "lobster",
-    "nearest_leaf_distance": 0.5880931317806244,
+    "nearest_leaf_distance": 0.5683716535568237,
     "path": [
       28,
       98,
       106,
       114,
-      117
+      117,
+      118
     ],
     "image_id": "test/4d02dfebb4.jpg",
     "split": "test",

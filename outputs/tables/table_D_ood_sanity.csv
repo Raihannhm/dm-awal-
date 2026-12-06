@@ -1,0 +1,4 @@
+jenis,root,sub_cluster,n,ood_rejection_rate
+blocks,98,2,100,0.0
+noise,26,74,100,0.0
+texture,97,3,100,0.0

@@ -1,5 +1,5 @@
 metrik,nilai,std,status
 Closed-set accuracy (5-fold),0.9626596550908957,0.007585346025289116,hasil sah
 Closed-set macro-F1 (5-fold),0.9619581038037358,0.0059784822626426926,hasil sah
-Leaf retention sample-level,0.9307958477508651,0.012850563021513411,proxy class-fold
-"Leaf Retention Rate (class, >=0.90)",0.7666666666666667,,proxy class-fold
+Leaf retention sample-level,0.908061908061908,0.015700517401049014,proxy class-fold
+"Leaf Retention Rate (class, >=0.90)",0.7,,proxy class-fold

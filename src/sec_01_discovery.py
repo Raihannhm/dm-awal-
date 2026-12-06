@@ -71,9 +71,45 @@ taxonomy_df = pd.DataFrame([
     {"class_name": c, "coarse_group": g, "class": lc, "vertebrate_status": vs}
     for c, (g, lc, vs) in TAXONOMY.items()
 ]).sort_values("class_name").reset_index(drop=True)
+
+# Subgroup taksonomi (tingkat antara coarse_group dan spesies). Dipakai untuk
+# metrik kemurnian hierarki dan untuk hierarki hibrida. Uncertain menandai
+# kelas yang penempatan subgrupnya paling diperdebatkan.
+SUBGROUP = {
+    "Karnivora": "cat dog wolf coyote lion tiger leopard panda otter".split(),
+    "Ungulata": ("antelope bison ox goat sheep okapi zebra pig hippopotamus "
+                 "rhinoceros").split(),
+    "Primata": "gorilla chimpanzee orangutan".split(),
+    "Rodentia_Insektivora": "rat mouse hamster porcupine hedgehog".split(),
+    "Marsupial": "kangaroo koala wombat".split(),
+    "Mamalia_Laut": "whale dolphin".split(),
+    "Burung_Pemangsa": "eagle owl".split(),
+    "Burung_Air": "goose flamingo pelecaniformes sandpiper".split(),
+    "Burung_Lain": "crow pigeon parrot woodpecker hornbill".split(),
+    "Ikan": "goldfish seahorse shark".split(),
+    "Reptil": "lizard snake turtle".split(),
+    "Serangga": "cockroach dragonfly fly grasshopper moth mosquito".split(),
+    "Krustasea": "lobster".split(),
+    "Moluska": "octopus squid oyster".split(),
+    "Cnidaria": "jellyfish".split(),
+}
+CLASS_SUBGROUP = {c: sg for sg, lst in SUBGROUP.items() for c in lst}
+UNCERTAIN = {"panda", "otter", "hedgehog", "lobster", "pelecaniformes"}
+assert len(CLASS_SUBGROUP) == len(classes) == 60, (
+    f"subgroup {len(CLASS_SUBGROUP)} kelas, data {len(classes)} kelas")
+assert set(CLASS_SUBGROUP) == set(classes), (
+    f"subgroup tidak cocok: {set(CLASS_SUBGROUP) ^ set(classes)}")
+taxonomy_df["subgroup"] = taxonomy_df.class_name.map(CLASS_SUBGROUP)
+taxonomy_df["uncertain"] = taxonomy_df.class_name.isin(UNCERTAIN)
+assert taxonomy_df.subgroup.notna().all()
+assert len(taxonomy_df) == 60
+taxonomy_df = taxonomy_df[["class_name", "coarse_group", "subgroup", "class",
+                           "vertebrate_status", "uncertain"]]
+
 tax_path = Path(CFG["TABLE_DIR"]) / "taxonomy.csv"
 taxonomy_df.to_csv(tax_path, index=False)
 print(f"Taksonomi disimpan: {tax_path} ({len(taxonomy_df)} kelas)")
+print(taxonomy_df.subgroup.value_counts().to_string())
 taxonomy_df.head(8)
 
 # %%

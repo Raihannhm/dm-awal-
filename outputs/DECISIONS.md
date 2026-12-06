@@ -28,3 +28,17 @@
 - Landing pseudo-unknown: tepat 72.1%, terlalu umum 6.2%, salah cabang 6.5%, mislabel 11.9%, OOD 3.2%.
 - Test (observasi): leaf 1173, sub_cluster 1095, root 17, out_of_domain 38 dari 2323; sanity probe near-duplicate -> leaf 98%.
 - Aturan margin tidak dipakai: margin 0.05 menurunkan retention ke 0.913 (>1 poin) meski mislabel turun.
+
+## Revisi Fase A-B (dendrogram, taksonomi, hybrid)
+- Dendrogram digambar manual dari `linkage_matrix.npy` dengan `node_id = n_leaf + k`; geometri diverifikasi assert terhadap `tree.json`. Node `#106` memuat cockroach, dragonfly, fly, grasshopper, lobster, mosquito, moth.
+- "Tepat" diperketat: purity >= 0.90 **dan** dominant coarse_group == coarse_group unknown. Snapshot lama: `outputs/tables/table_C_OLD.csv`.
+- Taksonomi diberi `subgroup` (15 grup) + flag `uncertain` {panda, otter, hedgehog, lobster, pelecaniformes}.
+- Skor linkage baru (purity >=0.90 + largest_cluster): average 0.620 > complete 0.524 > hybrid 0.385 > ward 0.216 -> **LINKAGE_FINAL = average** dipertahankan.
+- Pohon hybrid tetap dibuat sebagai **visualisasi** (`tree_visual.json`) tetapi tidak menggantikan `tree.json` (average dipakai inferensi).
+
+## Revisi Fase C-D
+- Threshold memakai batas atas q0.99 jarak **negatif** OOF per node + penjaga monotonisitas bottom-up. Node tanpa negatif (root) tidak dibatasi. Konflik monotonisitas dicatat di `outputs/ISSUES.md`.
+- Multi-prototipe dievaluasi k in {1,2,3}; grid memilih **k=3** bersama formula B, s_leaf=1.0, s_int=1.15. Bank prototipe disimpan di `outputs/artifacts/class_prototype_bank.npy`.
+- Protokol class-fold menjadi **12 fold berulang** (18 held/fold, 15-20 dijaga) dengan jaminan setiap kelas pernah menjadi unknown minimal sekali.
+- Tabel D memakai 300 gambar **OOD sintetis** (noise/texture/blocks) karena CIFAR tidak tersedia lokal; dicatat sebagai probe sanity, bukan OOD nyata.
+- Evaluasi GT (Seksi 16) memetakan test ke `animals/` lewat **MD5 isi berkas**; 2323/2323 test terpetakan, 0 tumpang tindih MD5 dengan train. Tidak ada tuning setelah melihat GT.

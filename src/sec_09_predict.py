@@ -39,11 +39,13 @@ def build_runtime():
     label_map = {int(n["node_id"]): n["label"] for n in labels_cfg["nodes"]}
     active_ids = {int(n["node_id"]) for n in labels_cfg["nodes"] if n.get("active")}
     active_ids.add(int(tree["root_id"]))
+    bank_path = ART / "class_prototype_bank.npy"
+    leaf_bank = np.load(bank_path) if bank_path.exists() else None
     return {
         "space": space, "nodes": nodes, "tau": tau, "label_map": label_map,
         "active_ids": active_ids, "root_id": int(tree["root_id"]),
         "out_label": labels_cfg["out_of_domain_label"],
-        "threshold_meta": th,
+        "threshold_meta": th, "classes": classes, "leaf_bank": leaf_bank,
     }
 
 
@@ -53,7 +55,14 @@ def predict_hierarchical(z, rt, margin=None, d2_leaf=None):
     root_id = rt["root_id"]
     z = l2norm(np.asarray(z, dtype=np.float32)[None, :])[0]
     leaves = [n for n in nodes if n["is_leaf"]]
-    dleaf_all = np.array([1.0 - float(z @ n["centroid"]) for n in leaves])
+    if rt.get("leaf_bank") is not None:
+        _cidx = {c: i for i, c in enumerate(rt["classes"])}
+        _bank = rt["leaf_bank"]
+        dleaf_all = np.array([
+            float((1.0 - l2norm(_bank[_cidx[n["class_name"]]]) @ z).min())
+            for n in leaves])
+    else:
+        dleaf_all = np.array([1.0 - float(z @ n["centroid"]) for n in leaves])
     order = np.argsort(dleaf_all)
     leaf = leaves[int(order[0])]
     d_leaf = float(dleaf_all[order[0]])
@@ -174,27 +183,59 @@ display(_smoke_df)
 
 # %%
 # Regenerasi dendrogram berlabel + threshold pada node aktif (versi Fase 4).
+# Digambar manual: node_id = n + urutan baris linkage (bukan urutan icoord).
 from scipy.cluster.hierarchy import dendrogram
 
 Zlink = np.load(ART / "linkage_matrix.npy")
+_RN = {n["node_id"]: n for n in RUNTIME["nodes"]}
 grp_colors = {g: c for g, c in zip(sorted(set(COARSE.values())), plt.cm.tab10.colors)}
+
+
+def _node_color(nid):
+    vals = [COARSE.get(c) for c in _RN[nid]["member_classes"]
+            if COARSE.get(c) is not None]
+    if not vals:
+        return "#999999"
+    vc = pd.Series(vals).value_counts()
+    if vc.iloc[0] / len(vals) < 0.9:
+        return "#999999"
+    return grp_colors.get(vc.index[0], "#999999")
+
+
+leaves = dendrogram(Zlink, no_plot=True)["leaves"]
+n_leaf = len(CLASSES)
+ypos = {leaf_id: i for i, leaf_id in enumerate(leaves)}
+xpos = {i: 0.0 for i in range(n_leaf)}
+_drawn = {i: {i} for i in range(n_leaf)}
+for k, (a, b, d, _cnt) in enumerate(Zlink):
+    nid, a, b = n_leaf + k, int(a), int(b)
+    _drawn[nid] = _drawn[a] | _drawn[b]
+    assert {CLASSES[i] for i in _drawn[nid]} == set(_RN[nid]["member_classes"]), nid
+
 fig, ax = plt.subplots(figsize=(17, 22))
-dendro = dendrogram(Zlink, orientation="left", labels=CLASSES,
-                    color_threshold=0.7 * Zlink[:, 2].max(),
-                    above_threshold_color="#666666", ax=ax)
-for tick in ax.get_ymajorticklabels():
-    tick.set_color(grp_colors.get(COARSE.get(tick.get_text()), "#222222"))
-    tick.set_fontsize(9)
-for i, (icoord, dcoord) in enumerate(zip(dendro["icoord"], dendro["dcoord"])):
-    nid = len(CLASSES) + i
-    x, y = max(dcoord), np.mean(icoord)
-    ax.text(x + 0.004, y, f"#{nid}", fontsize=6.5, color="#555555", va="center")
-    if nid in RUNTIME["active_ids"] and nid in RUNTIME["label_map"] and RUNTIME["label_map"][nid]:
+for k, (a, b, d, _cnt) in enumerate(Zlink):
+    nid, a, b = n_leaf + k, int(a), int(b)
+    ypos[nid] = (ypos[a] + ypos[b]) / 2.0
+    xpos[nid] = float(d)
+    col = _node_color(nid)
+    for c in (a, b):
+        ax.plot([xpos[c], float(d)], [ypos[c], ypos[c]], color=col, lw=1.6)
+    ax.plot([float(d), float(d)], [ypos[a], ypos[b]], color=col, lw=1.6)
+    ax.text(float(d) + 0.004, ypos[nid], f"#{nid}", fontsize=6.5,
+            color="#555555", va="center")
+    if nid in RUNTIME["active_ids"] and RUNTIME["label_map"].get(nid):
         lab = RUNTIME["label_map"][nid]
         txt = f" {lab}  tau={RUNTIME['tau'][nid]:.3f} "
-        ax.text(x + 0.030, y, txt, fontsize=8, fontweight="bold", va="center",
-                ha="left", color="black",
+        ax.text(float(d) + 0.030, ypos[nid], txt, fontsize=8, fontweight="bold",
+                va="center", ha="left", color="black",
                 bbox=dict(boxstyle="round,pad=0.25", fc="#fff3b0", ec="#b58900", lw=1.2))
+_order = sorted(range(n_leaf), key=lambda i: ypos[i])
+ax.set_yticks([ypos[i] for i in _order])
+ax.set_yticklabels([CLASSES[i] for i in _order], fontsize=9)
+for tick, leaf_id in zip(ax.get_yticklabels(), _order):
+    tick.set_color(grp_colors.get(COARSE.get(CLASSES[leaf_id]), "#222222"))
+    tick.set_fontsize(9)
+ax.invert_xaxis()
 ax.set_title(f"Dendrogram Hierarki 60 Kelas (linkage={LINKAGE_FINAL}) - "
              f"label aktif + threshold adaptif", fontsize=14, pad=12)
 ax.set_xlabel("Jarak cosine (merge distance)", fontsize=11)

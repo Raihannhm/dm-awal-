@@ -34,8 +34,8 @@ sys.path.insert(0, str(ROOT))
 
 from hosr_utils import (  # noqa: E402
     build_dup_groups, cross_duplicates, ensure_dirs, find_dataset,
-    load_json, make_class_folds, make_grouped_splits, save_json, scan_images,
-    seed_everything,
+    load_json, make_class_folds, make_class_folds_repeated, make_grouped_splits,
+    save_json, scan_images, seed_everything,
 )
 
 SEED = 42
@@ -53,7 +53,7 @@ CFG = {
     "IMG_SIZE": 224,
     "BATCH_SIZE": 32,
     "N_SPLITS": 5,
-    "N_CLASS_FOLDS": 6,
+    "N_CLASS_FOLDS": 12,
     "BACKBONE_CANDIDATES": [
         "resnet50", "efficientnet_b0", "clip_vitb16",
         "dinov2_vits14", "dinov2_vitb14", "bioclip", "bioclip2",

@@ -1,0 +1,6 @@
+hasil,jumlah,proporsi,status
+tepat,1874,0.7213240954580447,proxy
+terlalu_umum,162,0.06235565819861432,proxy
+salah_cabang,168,0.06466512702078522,proxy
+mislabel,310,0.11932255581216321,proxy
+ood,84,0.03233256351039261,proxy

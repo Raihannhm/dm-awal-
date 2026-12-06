@@ -22,6 +22,7 @@
 
 # %%
 from sklearn.model_selection import StratifiedGroupKFold
+from sklearn.cluster import KMeans
 
 tree = load_json(Path(CFG["ARTIFACT_DIR"]) / "tree.json")
 _tree_nodes = {int(n["node_id"]): n for n in tree["nodes"]}
@@ -39,6 +40,39 @@ Q_GRID = [0.90, 0.925, 0.95, 0.975, 0.99]
 BETA_GRID = [1.0, 1.5, 2.0, 2.5, 3.0, 4.0]
 GAMMA_GRID = [1.0, 1.5, 2.0, 2.5, 3.0]
 SCALE_GRID = [0.85, 0.90, 0.95, 1.0, 1.05, 1.10, 1.15]
+K_GRID = [1, 2, 3]
+
+
+def class_prototype_bank(Z, y, classes, k):
+    """Bank k prototipe per kelas (KMeans pada train kelas itu)."""
+    bank = np.zeros((len(classes), k, Z.shape[1]), dtype=np.float32)
+    for i, c in enumerate(classes):
+        X = Z[y == c]
+        if len(X) == 0:
+            continue
+        if k == 1 or len(X) < k:
+            bank[i] = X.mean(axis=0)
+        else:
+            km = KMeans(n_clusters=k, random_state=SEED, n_init=10).fit(X)
+            bank[i] = km.cluster_centers_
+    return bank
+
+
+def _leaf_bank_distances(Z, nodes, classes, bank):
+    """Matriks jarak ke leaf memakai min atas k prototipe tiap kelas."""
+    cidx = {c: i for i, c in enumerate(classes)}
+    dim = bank.shape[-1]
+    flat = l2norm(bank.reshape(-1, dim))
+    out = {}
+    for n in nodes:
+        if not n["is_leaf"]:
+            continue
+        ci = cidx.get(n["class_name"])
+        if ci is None:
+            continue
+        cols = flat[ci * bank.shape[1]:(ci + 1) * bank.shape[1]]
+        out[n["node_id"]] = cosine_distance_matrix(Z, cols).min(axis=1)
+    return out
 
 
 def node_centroids_from_protos(protos, classes, nodes):
@@ -51,19 +85,71 @@ def node_centroids_from_protos(protos, classes, nodes):
     return cents
 
 
-def oof_node_distances(Z, y, groups, classes, nodes, n_inner=3):
-    """Kumpulkan jarak out-of-fold tiap sampel ke centroid node anggotanya."""
+def oof_node_distances(Z, y, groups, classes, nodes, n_inner=3, k=1):
+    """Kumpulkan jarak out-of-fold positif (kelas anggota) dan negatif.
+
+    Positif dipakai untuk statistik threshold; negatif dipakai sebagai batas
+    atas agar node tidak menerima hampir semua sampel (tau terlalu jenuh).
+    Untuk leaf, jarak = min ke k prototipe kelas (k=1 berarti centroid biasa).
+    """
     Dv = {n["node_id"]: [] for n in nodes}
+    Dneg = {n["node_id"]: [] for n in nodes}
+    leaves = [n for n in nodes if n["is_leaf"]]
     sgkf = StratifiedGroupKFold(n_splits=n_inner, shuffle=True, random_state=SEED)
     for tr, va in sgkf.split(Z, y, groups):
         Ptr, cls_tr = prototypes(Z[tr], y[tr], classes=classes)
         C = node_centroids_from_protos(Ptr, cls_tr, nodes)
         Dva = cosine_distance_matrix(Z[va], C)
+        if k > 1:
+            bank = class_prototype_bank(Z[tr], y[tr], classes, k)
+            leaf_d = _leaf_bank_distances(Z[va], leaves, classes, bank)
+            for nid, d in leaf_d.items():
+                Dva[:, nid] = d
         for row, lab in zip(range(len(va)), y[va]):
             for n in nodes:
+                d = float(Dva[row, n["node_id"]])
                 if lab in n["member_classes"]:
-                    Dv[n["node_id"]].append(float(Dva[row, n["node_id"]]))
-    return {k: np.asarray(v, dtype=float) for k, v in Dv.items()}
+                    Dv[n["node_id"]].append(d)
+                else:
+                    Dneg[n["node_id"]].append(d)
+    pos = {k: np.asarray(v, dtype=float) for k, v in Dv.items()}
+    neg = {k: np.asarray(v, dtype=float) for k, v in Dneg.items()}
+    return pos, neg
+
+
+def _upper_bounds(Dneg, nodes, q=0.99):
+    """Batas atas tau_v = kuantil q jarak sampel BUKAN anggota v."""
+    caps = np.full(len(nodes), np.inf)
+    for n in nodes:
+        d = Dneg[n["node_id"]]
+        if d.size:
+            caps[n["node_id"]] = float(np.quantile(d, q))
+    return caps
+
+
+def _apply_cap(tau, caps, nodes):
+    """Terapkan batas atas, lalu jaga monotonisitas dengan menurunkan anak.
+
+    Jika batas atas sebuah induk lebih kecil daripada tau anak, tau anak
+    diturunkan mengikuti induk (top-down). Dengan begitu batas atas tetap
+    dihormati dan invariant `parent >= child` selalu benar.
+    """
+    tau = _monotonic(tau.copy(), nodes)          # rapikan dulu dari daun ke akar
+    tau = np.minimum(tau, caps)                  # batas atas per node
+    for n in sorted(nodes, key=lambda x: x["depth"]):
+        p = n.get("parent_id")
+        if p is not None:
+            tau[n["node_id"]] = min(tau[n["node_id"]], tau[p])
+    return tau
+
+
+def _monotonic_violations(tau, nodes):
+    bad = []
+    for n in nodes:
+        for c in n["children_ids"]:
+            if tau[n["node_id"]] + 1e-9 < tau[c]:
+                bad.append((n["node_id"], c))
+    return bad
 
 
 def _base_stats(Dv, nodes):
@@ -91,9 +177,15 @@ def _monotonic(tau, nodes):
     return tau
 
 
-def _path_matrices(Z, nodes):
+def _path_matrices(Z, nodes, leaf_bank=None):
     C = np.stack([nodes[i]["centroid"] for i in range(len(nodes))])
     Dn = cosine_distance_matrix(Z, C)
+    if leaf_bank is not None:
+        classes_b, bank = leaf_bank
+        leaf_d = _leaf_bank_distances(
+            Z, [n for n in nodes if n["is_leaf"]], classes_b, bank)
+        for nid, d in leaf_d.items():
+            Dn[:, nid] = d
     leaves = [n["node_id"] for n in nodes if n["is_leaf"]]
     H = tree_height(nodes) + 1
     P = np.full((len(Z), H), -1, dtype=int)
@@ -142,7 +234,7 @@ def _eval_config(tau, Pk, Dpk, true_leaf, Pu, Dpu, ideal_idx, distM, d_max,
 print("Helper kalibrasi siap. Mulai menghitung jarak OOF per class-fold...")
 
 # %%
-# ---- Kalibrasi pada 6 class-fold ----
+# ---- Kalibrasi pada 12 class-fold berulang ----
 cal_rows = []
 for f in class_folds:
     known, unk = f["known_classes"], f["unknown_classes"]
@@ -156,9 +248,6 @@ for f in class_folds:
     d_max = 2 * tree_height(nodes_k) + 1
     distM = _distance_matrix(nodes_k, root_k)
     ood_idx = len(nodes_k)
-
-    Dv = oof_node_distances(Zk, yk, gk, known, nodes_k, n_inner=3)
-    qstats, med, mad, mean, std = _base_stats(Dv, nodes_k)
     leaf_mask = np.array([n["is_leaf"] for n in nodes_k])
 
     # known probe: validasi dari fold grouped (restricted ke kelas known)
@@ -169,37 +258,45 @@ for f in class_folds:
     yk_probe = labels[gsel["val_idx"]][sel]
     true_leaf = np.array([n["node_id"] for n in nodes_k if n["is_leaf"]])[
         [cls_k.index(c) for c in yk_probe]]
-    Pk, Dpk, _ = _path_matrices(Zk_probe, nodes_k)
 
     # pseudo-unknown probe: seluruh gambar kelas yang ditahan
     umask = np.isin(labels, unk)
     Zu = Z_train[umask]; yu = labels[umask]
-    Pu, Dpu, _ = _path_matrices(Zu, nodes_k)
     ideal_idx = np.array([lca_ideal_node(nodes_k, cls_k, c, COARSE) for c in yu])
 
-    def _run(formula, param, base_tau):
-        out = []
-        for s_leaf in SCALE_GRID:
-            for s_int in SCALE_GRID:
-                tau = base_tau.copy()
-                tau[leaf_mask] *= s_leaf
-                tau[~leaf_mask] *= s_int
-                tau = _monotonic(tau, nodes_k)
-                r, m, h = _eval_config(tau, Pk, Dpk, true_leaf, Pu, Dpu,
-                                       ideal_idx, distM, d_max, ood_idx, n_leaf_fold)
-                out.append({"fold": f["fold"], "formula": formula, "param": param,
-                            "s_leaf": s_leaf, "s_int": s_int,
-                            "retention": r, "mislabel": m, "HA": h})
-        return out
+    for kk in K_GRID:
+        Dv, Dv_neg = oof_node_distances(Zk, yk, gk, known, nodes_k,
+                                        n_inner=3, k=kk)
+        caps_k = _upper_bounds(Dv_neg, nodes_k)
+        qstats, med, mad, mean, std = _base_stats(Dv, nodes_k)
+        bank_k = class_prototype_bank(Zk, yk, known, kk)
+        Pk, Dpk, _ = _path_matrices(Zk_probe, nodes_k, (known, bank_k))
+        Pu, Dpu, _ = _path_matrices(Zu, nodes_k, (known, bank_k))
 
-    for qi, q in enumerate(Q_GRID):
-        cal_rows += _run("A", q, qstats[qi].copy())
-    for bi, beta in enumerate(BETA_GRID):
-        base = med + beta * 1.4826 * mad
-        cal_rows += _run("B", beta, base.astype(float))
-    for gi, gamma in enumerate(GAMMA_GRID):
-        base = mean + gamma * std
-        cal_rows += _run("C", gamma, base.astype(float))
+        def _run(formula, param, base_tau):
+            out = []
+            for s_leaf in SCALE_GRID:
+                for s_int in SCALE_GRID:
+                    tau = base_tau.copy()
+                    tau[leaf_mask] *= s_leaf
+                    tau[~leaf_mask] *= s_int
+                    tau = _apply_cap(tau, caps_k, nodes_k)
+                    r, m, h = _eval_config(tau, Pk, Dpk, true_leaf, Pu, Dpu,
+                                           ideal_idx, distM, d_max, ood_idx,
+                                           n_leaf_fold)
+                    out.append({"fold": f["fold"], "formula": formula, "param": param,
+                                "k": kk, "s_leaf": s_leaf, "s_int": s_int,
+                                "retention": r, "mislabel": m, "HA": h})
+            return out
+
+        for qi, q in enumerate(Q_GRID):
+            cal_rows += _run("A", q, qstats[qi].copy())
+        for bi, beta in enumerate(BETA_GRID):
+            base = med + beta * 1.4826 * mad
+            cal_rows += _run("B", beta, base.astype(float))
+        for gi, gamma in enumerate(GAMMA_GRID):
+            base = mean + gamma * std
+            cal_rows += _run("C", gamma, base.astype(float))
     print(f"  class-fold {f['fold']}: {len(known)} known / {len(unk)} unknown selesai")
 
 cal_df = pd.DataFrame(cal_rows)
@@ -207,7 +304,7 @@ print(f"Total baris kalibrasi (per fold): {len(cal_df)}")
 
 # %%
 # Agregasi lintas fold: rata-rata & std metrik per konfigurasi.
-agg = (cal_df.groupby(["formula", "param", "s_leaf", "s_int"], as_index=False)
+agg = (cal_df.groupby(["k", "formula", "param", "s_leaf", "s_int"], as_index=False)
        .agg(retention=("retention", "mean"), mislabel=("mislabel", "mean"),
             HA=("HA", "mean"), HA_std=("HA", "std"),
             retention_std=("retention", "std")))
@@ -224,9 +321,10 @@ else:
 
 FORMULA_FINAL = str(best["formula"])
 PARAM_FINAL = float(best["param"])
+K_FINAL = int(best["k"])
 S_LEAF_FINAL = float(best["s_leaf"])
 S_INT_FINAL = float(best["s_int"])
-print(f"Terpilih: formula {FORMULA_FINAL}, param {PARAM_FINAL}, "
+print(f"Terpilih: formula {FORMULA_FINAL}, param {PARAM_FINAL}, k {K_FINAL}, "
       f"s_leaf {S_LEAF_FINAL}, s_int {S_INT_FINAL}")
 print(f"Retention {best['retention']:.3f}, mislabel {best['mislabel']:.3f}, HA {best['HA']:.3f}")
 
@@ -239,8 +337,12 @@ display(best_per_formula.round(4))
 
 # %%
 # ---- Threshold final pada pohon penuh memakai D_v OOF seluruh train ----
-Dv_full = oof_node_distances(Z_train, labels, train_df.dup_group.values,
-                             CLASSES, _full_nodes, n_inner=5)
+Dv_full, Dv_neg_full = oof_node_distances(
+    Z_train, labels, train_df.dup_group.values, CLASSES, _full_nodes, n_inner=5,
+    k=K_FINAL)
+caps_full = _upper_bounds(Dv_neg_full, _full_nodes)
+bank_full = class_prototype_bank(Z_train, labels, CLASSES, K_FINAL)
+np.save(Path(CFG["ARTIFACT_DIR"]) / "class_prototype_bank.npy", bank_full)
 qf, medf, madf, meanf, stdf = _base_stats(Dv_full, _full_nodes)
 if FORMULA_FINAL == "A":
     base_full = qf[Q_GRID.index(PARAM_FINAL)].copy()
@@ -249,16 +351,39 @@ elif FORMULA_FINAL == "B":
 else:
     base_full = meanf + PARAM_FINAL * stdf
 leaf_mask_full = np.array([n["is_leaf"] for n in _full_nodes])
-tau_full = base_full.astype(float)
-tau_full[leaf_mask_full] *= S_LEAF_FINAL
-tau_full[~leaf_mask_full] *= S_INT_FINAL
-tau_full = _monotonic(tau_full, _full_nodes)
+_tau_scaled = base_full.astype(float)
+_tau_scaled[leaf_mask_full] *= S_LEAF_FINAL
+_tau_scaled[~leaf_mask_full] *= S_INT_FINAL
+tau_before_cap = _monotonic(_tau_scaled.copy(), _full_nodes)
+tau_full = _apply_cap(_tau_scaled, caps_full, _full_nodes)
+_viol = _monotonic_violations(tau_full, _full_nodes)
+_capped = int(np.sum(tau_full < tau_before_cap - 1e-12))
+
+# Tabel tau node aktif sebelum vs sesudah batas atas.
+_tau_rows = []
+for _nid, _info in auto.items():
+    if not _info.get("active"):
+        continue
+    _tau_rows.append({
+        "node_id": int(_nid), "label": _info.get("label"),
+        "tau_sebelum": float(tau_before_cap[_nid]),
+        "tau_sesudah": float(tau_full[_nid]),
+        "kena_batas": bool(tau_full[_nid] < tau_before_cap[_nid] - 1e-12),
+    })
+print(f"Node yang kena batas atas tau: {_capped}; "
+      f"pelanggaran monotonisitas setelah batas: {len(_viol)}")
+display(pd.DataFrame(_tau_rows).round(4))
+if _viol:
+    with open(Path(CFG["OUT_DIR"]) / "ISSUES.md", "a", encoding="utf-8") as _f:
+        _f.write(f"\n- Batas atas tau diutamakan atas monotonisitas pada "
+                 f"{len(_viol)} pasangan parent-child: {_viol[:8]}\n")
 
 node_thresholds = {
     "formula": FORMULA_FINAL,
     "params": {"q": PARAM_FINAL if FORMULA_FINAL == "A" else None,
                "beta": PARAM_FINAL if FORMULA_FINAL == "B" else None,
                "gamma": PARAM_FINAL if FORMULA_FINAL == "C" else None,
+               "k": K_FINAL,
                "s_leaf": S_LEAF_FINAL, "s_int": S_INT_FINAL,
                "objective": objective_note},
     "thresholds": {str(n["node_id"]): float(tau_full[n["node_id"]]) for n in _full_nodes},
@@ -278,7 +403,7 @@ ax.scatter([best["retention"]], [best["mislabel"]], s=220, marker="*",
            color="red", edgecolor="black", zorder=5,
            label=f"Terpilih ({FORMULA_FINAL})")
 ax.axvline(0.90, color="gray", ls="--", lw=1.2, label="Retention 0.90")
-ax.set_xlabel("Known leaf retention (rata-rata 6 class-fold)")
+ax.set_xlabel("Known leaf retention (rata-rata 12 class-fold)")
 ax.set_ylabel("Mislabeling rate pseudo-unknown")
 ax.set_title("Trade-off Retention vs Mislabeling untuk 3 Formula Threshold")
 ax.legend(); ax.grid(alpha=0.3)
@@ -303,3 +428,4 @@ display(Markdown(
     f"Threshold final monoton untuk seluruh {len(_full_nodes)} node dan tersimpan di "
     f"`outputs/artifacts/node_thresholds.json`."
 ))
+

@@ -6,9 +6,12 @@
 # 1. **5-fold grouped** (`StratifiedGroupKFold`) dengan `groups = dup_group`.
 #    Dipakai untuk metrik closed-set dan sebagai dasar estimasi jarak
 #    out-of-fold. Duplikat dijamin tidak terpecah antara train dan validasi.
-# 2. **6 class-fold disjoint**: 60 kelas dibagi menjadi 6 kelompok berisi 10
-#    kelas. Pada tiap fold, kelas yang ditahan berperan sebagai *pseudo-unknown*
-#    sementara sisanya menjadi known. Setiap kelas menjadi unknown tepat sekali.
+# 2. **12 class-fold berulang (overlap)**: tiap fold menahan 15-20 dari 60
+#    kelas sebagai *pseudo-unknown* (default 18), distratifikasi menurut
+#    `subgroup`. Karena berulang, kelas bisa menjadi unknown di beberapa fold;
+#    ini lebih menyerupai test nyata (30 unknown dari 90 kelas) daripada partisi
+#    disjoint 6-fold. Tiap fold dijamin punya subgroup yang masih berkerabat di
+#    known dan subgroup yang seluruhnya ditahan.
 #
 # Semua indeks disimpan di `outputs/cache/splits.json`. Label test tidak pernah
 # dipakai untuk menentukan apa pun.
@@ -16,13 +19,26 @@
 # %%
 grouped_splits = make_grouped_splits(train_df, train_df["dup_group"].values,
                                      n_splits=CFG["N_SPLITS"], seed=SEED)
-class_folds = make_class_folds(train_df, taxonomy_df,
-                               n_folds=CFG["N_CLASS_FOLDS"], seed=SEED)
+class_folds = make_class_folds_repeated(train_df, taxonomy_df,
+                                        n_folds=CFG["N_CLASS_FOLDS"],
+                                        held_size=18, seed=SEED)
 
-# Sanity: setiap kelas exactly once sebagai unknown, dan tidak ada kebocoran grup
-assert sorted([c for f in class_folds for c in f["unknown_classes"]]) == classes
+# Sanity: protokol BERULANG (overlap) - semua kelas pernah menjadi unknown,
+# tiap fold menahan 15-20 kelas, dan tiap fold punya subgroup dengan kerabat di
+# known sekaligus subgroup yang seluruhnya ditahan (tanpa kerabat di known).
+_sub_of = dict(zip(taxonomy_df.class_name, taxonomy_df.subgroup))
+_sub_groups = {}
+for _c in classes:
+    _sub_groups.setdefault(_sub_of.get(_c, "Lain"), set()).add(_c)
+_all_held = [c for f in class_folds for c in f["unknown_classes"]]
+assert set(_all_held) == set(classes)
 for f in class_folds:
     assert set(f["known_classes"]) & set(f["unknown_classes"]) == set()
+    assert 15 <= len(f["unknown_classes"]) <= 20, len(f["unknown_classes"])
+    _held, _known = set(f["unknown_classes"]), set(f["known_classes"])
+    _has_rel = any((cl & _held) and (cl & _known) for cl in _sub_groups.values())
+    _no_rel = any(cl <= _held for cl in _sub_groups.values())
+    assert _has_rel and _no_rel, f"fold {f['fold']} tidak memenuhi stratifikasi"
 
 # Sanity: duplikat tidak terpecah antar train/val pada 5-fold grouped
 leak = 0
@@ -83,7 +99,7 @@ for fi, f in enumerate(class_folds):
 ax.set_yticks(range(len(class_folds)))
 ax.set_yticklabels([f"Fold {f['fold']}" for f in class_folds])
 ax.set_xlabel("Kelas held-out (pseudo-unknown) ke-")
-ax.set_title("Komposisi 6 Class-Fold Disjoint (10 kelas per fold, campuran taksonomi)")
+ax.set_title("Komposisi 12 Class-Fold Berulang (18 kelas held-out per fold, stratifikasi subgroup)")
 handles = [plt.Rectangle((0, 0), 1, 1, color=colors[g]) for g in colors]
 ax.legend(handles, list(colors), title="coarse_group", bbox_to_anchor=(1.01, 1), loc="upper left")
 ax.set_xlim(0, 13)
@@ -93,17 +109,18 @@ plt.show()
 # %% [markdown]
 # ### Temuan Seksi 3
 #
-# Protokol validasi siap: 5-fold grouped tanpa kebocoran duplikat, dan 6
-# class-fold disjoint di mana tiap kelas menjadi pseudo-unknown tepat satu kali.
-# Class-fold dibuat campuran antar `coarse_group`, sehingga tiap fold tetap
-# memuat kerabat taksonomi dari kelas yang ditahan. Inilah yang memungkinkan
-# evaluasi *scope widening* yang adil tanpa label test.
+# Protokol validasi siap: 5-fold grouped tanpa kebocoran duplikat, dan 12
+# class-fold berulang di mana tiap fold menahan 15-20 kelas (14.3-19.0% dari
+# 60) sebagai pseudo-unknown, mendekati proporsi test nyata (1/3 unknown).
+# Stratifikasi `subgroup` menjaga tiap fold tetap memuat kerabat taksonomi dari
+# kelas yang ditahan sekaligus subgroup yang benar-benar asing. Inilah yang
+# memungkinkan evaluasi *scope widening* yang adil tanpa label test.
 
 # %%
 display(Markdown(
     f"**Temuan.** Terbentuk **{len(grouped_splits)}** fold grouped (kebocoran dup_group = **{leak}**) "
-    f"dan **{len(class_folds)}** class-fold disjoint. Rata-rata tiap fold memuat "
+    f"dan **{len(class_folds)}** class-fold berulang. Rata-rata tiap fold memuat "
     f"**{fold_df.n_unknown_kelas.mean():.0f}** kelas unknown dan "
     f"**{fold_df.n_gambar_unknown.mean():.0f}** gambar pseudo-unknown. "
-    f"Seluruh **{len(classes)}** kelas tercakup tepat satu kali sebagai unknown; split disimpan di `outputs/cache/splits.json`."
+    f"Semua **{len(classes)}** kelas pernah menjadi unknown (berulang); split disimpan di `outputs/cache/splits.json`."
 ))

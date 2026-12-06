@@ -10,7 +10,7 @@
   "IMG_SIZE": 224,
   "BATCH_SIZE": 32,
   "N_SPLITS": 5,
-  "N_CLASS_FOLDS": 6,
+  "N_CLASS_FOLDS": 12,
   "BACKBONE_CANDIDATES": [
     "resnet50",
     "efficientnet_b0",

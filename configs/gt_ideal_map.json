@@ -1,0 +1,152 @@
+{
+  "sparrow": {
+    "subgroup": "Burung_Lain",
+    "coarse": "Burung",
+    "label": "Burung"
+  },
+  "hummingbird": {
+    "subgroup": "Burung_Lain",
+    "coarse": "Burung",
+    "label": "Burung"
+  },
+  "penguin": {
+    "subgroup": "Burung_Air",
+    "coarse": "Burung",
+    "label": "Burung"
+  },
+  "swan": {
+    "subgroup": "Burung_Air",
+    "coarse": "Burung",
+    "label": "Burung"
+  },
+  "duck": {
+    "subgroup": "Burung_Air",
+    "coarse": "Burung",
+    "label": "Burung"
+  },
+  "turkey": {
+    "subgroup": "Burung_Lain",
+    "coarse": "Burung",
+    "label": "Burung"
+  },
+  "bee": {
+    "subgroup": "Serangga",
+    "coarse": "Serangga",
+    "label": "Serangga"
+  },
+  "beetle": {
+    "subgroup": "Serangga",
+    "coarse": "Serangga",
+    "label": "Serangga"
+  },
+  "butterfly": {
+    "subgroup": "Serangga",
+    "coarse": "Serangga",
+    "label": "Serangga"
+  },
+  "caterpillar": {
+    "subgroup": "Serangga",
+    "coarse": "Serangga",
+    "label": "Serangga"
+  },
+  "ladybugs": {
+    "subgroup": "Serangga",
+    "coarse": "Serangga",
+    "label": "Serangga"
+  },
+  "crab": {
+    "subgroup": "Krustasea",
+    "coarse": "Invertebrata",
+    "label": "Invertebrata"
+  },
+  "starfish": {
+    "subgroup": "Invertebrata",
+    "coarse": "Invertebrata",
+    "label": "Invertebrata"
+  },
+  "seal": {
+    "subgroup": "Mamalia_Laut",
+    "coarse": "Mamalia",
+    "label": "Mamalia"
+  },
+  "horse": {
+    "subgroup": "Ungulata",
+    "coarse": "Mamalia",
+    "label": "Mamalia"
+  },
+  "donkey": {
+    "subgroup": "Ungulata",
+    "coarse": "Mamalia",
+    "label": "Mamalia"
+  },
+  "cow": {
+    "subgroup": "Ungulata",
+    "coarse": "Mamalia",
+    "label": "Mamalia"
+  },
+  "deer": {
+    "subgroup": "Ungulata",
+    "coarse": "Mamalia",
+    "label": "Mamalia"
+  },
+  "reindeer": {
+    "subgroup": "Ungulata",
+    "coarse": "Mamalia",
+    "label": "Mamalia"
+  },
+  "boar": {
+    "subgroup": "Ungulata",
+    "coarse": "Mamalia",
+    "label": "Mamalia"
+  },
+  "fox": {
+    "subgroup": "Karnivora",
+    "coarse": "Mamalia",
+    "label": "Mamalia"
+  },
+  "badger": {
+    "subgroup": "Karnivora",
+    "coarse": "Mamalia",
+    "label": "Mamalia"
+  },
+  "hyena": {
+    "subgroup": "Karnivora",
+    "coarse": "Mamalia",
+    "label": "Mamalia"
+  },
+  "raccoon": {
+    "subgroup": "Karnivora",
+    "coarse": "Mamalia",
+    "label": "Mamalia"
+  },
+  "bear": {
+    "subgroup": "Karnivora",
+    "coarse": "Mamalia",
+    "label": "Mamalia"
+  },
+  "squirrel": {
+    "subgroup": "Rodentia_Insektivora",
+    "coarse": "Mamalia",
+    "label": "Mamalia"
+  },
+  "hare": {
+    "subgroup": "Rodentia_Insektivora",
+    "coarse": "Mamalia",
+    "label": "Mamalia"
+  },
+  "bat": {
+    "subgroup": "Mamalia_Laut",
+    "coarse": "Mamalia",
+    "label": "Mamalia"
+  },
+  "possum": {
+    "subgroup": "Marsupial",
+    "coarse": "Mamalia",
+    "label": "Mamalia"
+  },
+  "elephant": {
+    "subgroup": "Ungulata",
+    "coarse": "Mamalia",
+    "label": "Mamalia"
+  }
+}

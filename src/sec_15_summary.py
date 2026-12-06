@@ -70,6 +70,10 @@ _main = pd.DataFrame([
 _main.to_csv(Path(CFG["TABLE_DIR"]) / "table_main_metrics.csv", index=False)
 display(_main.round(4))
 
+# 4b) Sanity OOD sintetis (Tabel D) - probe pengganti, bukan unknown nyata.
+_d_ood = pd.read_csv(Path(CFG["TABLE_DIR"]) / "table_D_ood_sanity.csv")
+display(_d_ood.round(4))
+
 # %%
 # 5) Tulis FINAL_REPORT.md dari angka yang benar-benar dihitung.
 _top_sub = test_pred_df[test_pred_df.level == "sub_cluster"].prediction.value_counts().head(5)
@@ -79,7 +83,9 @@ _report = f"""# FINAL REPORT - Hierarchical Open-Set Recognition
 - **Backbone final**: `{RUNTIME['space']['backbone']}` (frozen, fitur L2).
 - **Ruang fitur**: {'tanpa PCA' if RUNTIME['space']['dim'] is None else f"PCA {RUNTIME['space']['dim']} dim"}{' + whitening' if RUNTIME['space']['whiten'] else ''}, dimensi {Z_train.shape[1]}.
 - **Linkage hierarki**: `{LINKAGE_FINAL}` (cophenetic {lin_df.iloc[0]['cophenetic']:.3f}, ARI taksonomi {lin_df.iloc[0]['taxonomic_ARI']:.3f}).
-- **Threshold**: formula {RUNTIME['threshold_meta']['formula']} {RUNTIME['threshold_meta']['params']}.
+- **Threshold**: formula {RUNTIME['threshold_meta']['formula']} {RUNTIME['threshold_meta']['params']} (batas atas q0.99 jarak negatif OOF + penjaga monotonisitas).
+- **Multi-prototipe**: k={RUNTIME['threshold_meta']['params'].get('k', 1)} prototipe per kelas, jarak leaf = minimum ke bank.
+- **Class-fold**: 12 fold berulang (bukan 6), bobot unknown lebih merata.
 - **Aturan margin**: {'margin '+format(MARGIN_FINAL,'g') if MARGIN_FINAL is not None else 'tidak dipakai'}.
 - **Node aktif**: {len(RUNTIME['active_ids'])} dari {len(RUNTIME['nodes'])} node; label root = Hewan, OOD = Non-Hewan.
 
@@ -97,6 +103,7 @@ _report = f"""# FINAL REPORT - Hierarchical Open-Set Recognition
 | C | Hierarchical Appropriateness | {B.HA.mean():.4f} |
 | E | Test di leaf (observasi) | {test_lv.get('leaf',0)/len(test_pred_df):.4f} |
 | E | Sanity probe leaf | {sanity:.4f} |
+| D | OOD sintetis ditolak | {_d_ood['ood_rejection_rate'].mean():.4f} |
 
 ## Unknown masuk ke mana (pseudo-unknown, proxy)
 {''.join(f'- **{r.level}**: {r.jumlah} ({r.proporsi:.1%}) - {_deskripsi[r.level]}' + chr(10) for r in _level_sum.itertuples())}
@@ -112,9 +119,10 @@ Sub-cluster penerima test terbanyak: {', '.join(f'{k} ({v})' for k, v in _top_su
 
 ## Batasan
 - Metrik B/C adalah **proxy** (pseudo-unknown dari train), bukan akurasi unknown nyata.
-- Metrik test adalah **observasi** karena test tanpa label.
-- Prototipe unimodal per kelas; backbone beku; penamaan sub-cluster draft otomatis.
-- Lingkungan CPU: `dinov2_vitb14` dilewati (lihat ISSUES.md).
+- Metrik test adalah **observasi** karena test tanpa label (kecuali Seksi 16 yang memakai GT lewat MD5, dijalankan terpisah).
+- Tabel D memakai **probe OOD sintetis** (noise/texture/blocks), bukan OOD nyata; hasilnya bukan akurasi unknown.
+- Prototipe multi-modal (k=1..3) per kelas; backbone beku; penamaan sub-cluster draft otomatis.
+- Lingkungan CPU: `dinov2_vitb14` dilewati (lihat ISSUES.md); backbone final `{RUNTIME['space']['backbone']}`.
 
 ## Penyimpangan dari plan
 - `dinov2_vitb14` tidak diekstrak karena terlalu lambat di CPU.

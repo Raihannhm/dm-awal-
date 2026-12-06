@@ -1,61 +1,61 @@
 held_out_class,coarse_group,n,modal_level,modal_prediction,proportion
-lion,Mamalia,28,tepat,Mamalia,1.0
-hippopotamus,Mamalia,37,tepat,Mamalia,1.0
-koala,Mamalia,57,tepat,Mamalia,1.0
-okapi,Mamalia,49,tepat,Mamalia,1.0
-panda,Mamalia,53,tepat,Mamalia,1.0
-zebra,Mamalia,51,tepat,Mamalia,1.0
-porcupine,Mamalia,58,tepat,Mamalia,0.9827586206896551
-tiger,Mamalia,56,tepat,Mamalia,0.9821428571428571
-hedgehog,Mamalia,38,tepat,Mamalia,0.9736842105263158
-kangaroo,Mamalia,52,tepat,Mamalia,0.9615384615384616
-mosquito,Serangga,48,tepat,Mamalia,0.9583333333333334
-pigeon,Burung,40,tepat,Mamalia,0.95
-rhinoceros,Mamalia,36,tepat,Mamalia,0.9444444444444444
-hornbill,Burung,27,tepat,Mamalia,0.9259259259259259
-flamingo,Burung,39,tepat,Mamalia,0.9230769230769231
-squid,Invertebrata Laut,24,tepat,Reptil,0.9166666666666666
-ox,Mamalia,47,tepat,Mamalia,0.9148936170212766
-antelope,Mamalia,56,tepat,Mamalia,0.9107142857142857
-mouse,Mamalia,48,mislabel,rat,0.8958333333333334
-leopard,Mamalia,26,tepat,Mamalia,0.8846153846153846
-owl,Burung,58,tepat,Mamalia,0.8793103448275862
-pig,Mamalia,56,tepat,Mamalia,0.875
-cat,Mamalia,43,tepat,Mamalia,0.8604651162790697
-lobster,Invertebrata Laut,51,tepat,Mamalia,0.8431372549019608
-oyster,Invertebrata Laut,31,salah_cabang,Mamalia,0.8387096774193549
-dolphin,Mamalia,30,mislabel,whale,0.8333333333333334
-goose,Burung,57,tepat,Mamalia,0.8245614035087719
-rat,Mamalia,51,mislabel,mouse,0.8235294117647058
-bison,Mamalia,45,tepat,Mamalia,0.8222222222222222
-wolf,Mamalia,33,mislabel,coyote,0.8181818181818182
-crow,Burung,25,tepat,Mamalia,0.8
-octopus,Invertebrata Laut,25,mislabel,squid,0.8
-cockroach,Serangga,57,terlalu_umum,Hewan,0.7368421052631579
-coyote,Mamalia,41,mislabel,wolf,0.7317073170731707
-seahorse,Ikan,59,tepat,Invertebrata Laut,0.711864406779661
-goat,Mamalia,55,tepat,Mamalia,0.6909090909090909
-goldfish,Ikan,31,tepat,Mamalia,0.6774193548387096
-fly,Serangga,30,tepat,Serangga,0.6666666666666666
-pelecaniformes,Burung,48,tepat,Mamalia,0.6458333333333334
-chimpanzee,Mamalia,59,tepat,Invertebrata Laut,0.6101694915254238
-grasshopper,Serangga,38,terlalu_umum,Hewan,0.6052631578947368
-gorilla,Mamalia,59,tepat,Mamalia,0.5932203389830508
-dog,Mamalia,56,ood,Non-Hewan,0.5892857142857143
-moth,Serangga,59,tepat,Mamalia,0.576271186440678
-orangutan,Mamalia,46,tepat,Burung,0.5652173913043478
-snake,Reptil,53,tepat,Mamalia,0.5471698113207547
-woodpecker,Burung,56,tepat,Burung,0.5357142857142857
-wombat,Mamalia,34,tepat,Mamalia,0.5294117647058824
-parrot,Burung,33,salah_cabang,Mamalia,0.5151515151515151
-otter,Mamalia,33,tepat,Mamalia,0.5151515151515151
-hamster,Mamalia,24,terlalu_umum,Hewan,0.5
-sandpiper,Burung,46,salah_cabang,Mamalia,0.5
-dragonfly,Serangga,35,ood,Non-Hewan,0.4857142857142857
-sheep,Mamalia,33,mislabel,goat,0.48484848484848486
-shark,Ikan,33,mislabel,whale,0.48484848484848486
-jellyfish,Invertebrata Laut,35,tepat,Mamalia,0.45714285714285713
-eagle,Burung,46,tepat,Mamalia,0.41304347826086957
-lizard,Reptil,39,tepat,Mamalia,0.41025641025641024
-turtle,Reptil,39,tepat,Ikan,0.358974358974359
-whale,Mamalia,46,tepat,Ikan,0.34782608695652173
+zebra,Mamalia,102,tepat,Mamalia,0.9901960784313726
+oyster,Invertebrata Laut,62,salah_cabang,Mamalia,0.9354838709677419
+chimpanzee,Mamalia,59,tepat,Mamalia,0.9322033898305084
+okapi,Mamalia,147,tepat,Mamalia,0.9319727891156463
+wombat,Mamalia,34,salah_cabang,Mamalia,0.9117647058823529
+orangutan,Mamalia,92,tepat,Mamalia,0.8478260869565217
+pig,Mamalia,280,tepat,Mamalia,0.8428571428571429
+jellyfish,Invertebrata Laut,35,salah_cabang,Ikan,0.8285714285714286
+lion,Mamalia,140,tepat,Mamalia,0.7785714285714286
+rhinoceros,Mamalia,144,tepat,Mamalia,0.7777777777777778
+tiger,Mamalia,224,tepat,Mamalia,0.7589285714285714
+ox,Mamalia,188,tepat,Mamalia,0.75
+pelecaniformes,Burung,144,salah_cabang,Mamalia,0.7430555555555556
+goose,Burung,171,salah_cabang,Mamalia,0.7309941520467836
+fly,Serangga,60,salah_cabang,Mamalia,0.6833333333333333
+owl,Burung,232,salah_cabang,Mamalia,0.6767241379310345
+panda,Mamalia,265,salah_cabang,Mamalia,0.6754716981132075
+porcupine,Mamalia,174,tepat,Mamalia,0.6666666666666666
+sheep,Mamalia,99,tepat,Mamalia,0.6565656565656566
+dog,Mamalia,336,salah_cabang,Mamalia,0.6517857142857143
+eagle,Burung,276,salah_cabang,Mamalia,0.644927536231884
+goat,Mamalia,275,tepat,Mamalia,0.64
+hamster,Mamalia,96,tepat,Mamalia,0.6354166666666666
+crow,Burung,125,salah_cabang,Mamalia,0.632
+gorilla,Mamalia,118,tepat,Mamalia,0.6271186440677966
+cat,Mamalia,172,salah_cabang,Mamalia,0.622093023255814
+mosquito,Serangga,240,salah_cabang,Mamalia,0.6208333333333333
+parrot,Burung,132,salah_cabang,Mamalia,0.6136363636363636
+hippopotamus,Mamalia,74,tepat,Mamalia,0.6081081081081081
+woodpecker,Burung,224,salah_cabang,Mamalia,0.5758928571428571
+pigeon,Burung,40,salah_cabang,Mamalia,0.575
+coyote,Mamalia,123,mislabel,wolf,0.5609756097560976
+leopard,Mamalia,130,salah_cabang,Mamalia,0.5538461538461539
+koala,Mamalia,228,salah_cabang,Mamalia,0.5526315789473685
+flamingo,Burung,78,salah_cabang,Mamalia,0.5512820512820513
+snake,Reptil,212,salah_cabang,Mamalia,0.5471698113207547
+antelope,Mamalia,168,tepat,Mamalia,0.5178571428571429
+kangaroo,Mamalia,260,salah_cabang,Mamalia,0.5153846153846153
+dragonfly,Serangga,105,salah_cabang,Mamalia,0.5142857142857142
+squid,Invertebrata Laut,96,salah_cabang,Invertebrata Laut,0.5104166666666666
+moth,Serangga,472,salah_cabang,Mamalia,0.5021186440677966
+wolf,Mamalia,66,mislabel,coyote,0.5
+otter,Mamalia,231,tepat,Mamalia,0.4805194805194805
+mouse,Mamalia,288,mislabel,rat,0.4791666666666667
+rat,Mamalia,255,mislabel,mouse,0.47843137254901963
+hedgehog,Mamalia,76,salah_cabang,Mamalia,0.47368421052631576
+goldfish,Ikan,124,salah_cabang,Invertebrata Laut,0.46774193548387094
+lizard,Reptil,78,salah_cabang,Mamalia,0.44871794871794873
+sandpiper,Burung,138,salah_cabang,Mamalia,0.43478260869565216
+shark,Ikan,33,salah_cabang,Mamalia,0.42424242424242425
+hornbill,Burung,81,salah_cabang,Burung,0.41975308641975306
+seahorse,Ikan,177,salah_cabang,Invertebrata Laut,0.4180790960451977
+lobster,Invertebrata Laut,204,salah_cabang,Ikan,0.4019607843137255
+octopus,Invertebrata Laut,75,salah_cabang,Reptil,0.38666666666666666
+bison,Mamalia,135,tepat,Mamalia,0.37777777777777777
+whale,Mamalia,138,salah_cabang,Invertebrata Laut,0.3333333333333333
+grasshopper,Serangga,190,salah_cabang,Mamalia,0.33157894736842103
+cockroach,Serangga,342,terlalu_umum,Hewan,0.2982456140350877
+dolphin,Mamalia,120,salah_cabang,Ikan,0.2916666666666667
+turtle,Reptil,195,salah_cabang,Invertebrata Laut,0.28205128205128205

@@ -21,7 +21,7 @@ from hosr_utils import (
 SPACE_BB = RUNTIME["space"]["backbone"]
 
 # Evaluasi ulang probe pada konfigurasi threshold final, per class-fold.
-def _tau_from_Dv(Dv, nodes):
+def _tau_from_Dv(Dv, nodes, caps=None):
     qs, med, mad, mean, std = _base_stats(Dv, nodes)
     if FORMULA_FINAL == "A":
         base = qs[Q_GRID.index(PARAM_FINAL)].copy()
@@ -33,17 +33,25 @@ def _tau_from_Dv(Dv, nodes):
     tau = base.astype(float)
     tau[leafmask] *= S_LEAF_FINAL
     tau[~leafmask] *= S_INT_FINAL
+    if caps is not None:
+        return _apply_cap(tau, caps, nodes)
     return _monotonic(tau, nodes)
 
 
-def _probe_pack(Z, nodes, true_leaf=None, ideal=None):
+def _probe_pack(Z, nodes, true_leaf=None, ideal=None, leaf_bank=None):
     C = np.stack([nodes[i]["centroid"] for i in range(len(nodes))])
     Dn = cosine_distance_matrix(Z, C)
+    if leaf_bank is not None:
+        classes_b, bank = leaf_bank
+        leaf_d = _leaf_bank_distances(
+            Z, [n for n in nodes if n["is_leaf"]], classes_b, bank)
+        for nid, d in leaf_d.items():
+            Dn[:, nid] = d
     leaves = [n["node_id"] for n in nodes if n["is_leaf"]]
     Dl = Dn[:, leaves]
     d1 = Dl.min(axis=1)
     d2 = np.sort(Dl, axis=1)[:, 1] if Dl.shape[1] > 1 else np.ones(len(Z))
-    P, Dp, _ = _path_matrices(Z, nodes)
+    P, Dp, _ = _path_matrices(Z, nodes, leaf_bank)
     return {"P": P, "Dp": Dp, "d1": d1, "d2": d2,
             "true_leaf": true_leaf, "ideal": ideal, "Dn": Dn}
 
@@ -74,9 +82,11 @@ for f in class_folds:
     ood_idx = len(nodes_k)
     d_max = 2 * _tree_h(nodes_k) + 1
     distM = _distance_matrix(nodes_k, root_k)
-    Dv = oof_node_distances(Zk, yk, train_df.dup_group.values[kmask],
-                            known, nodes_k, n_inner=3)
-    tau = _tau_from_Dv(Dv, nodes_k)
+    Dv, Dv_neg = oof_node_distances(Zk, yk, train_df.dup_group.values[kmask],
+                                    known, nodes_k, n_inner=3, k=K_FINAL)
+    caps = _upper_bounds(Dv_neg, nodes_k)
+    tau = _tau_from_Dv(Dv, nodes_k, caps)
+    bank_k = class_prototype_bank(Zk, yk, known, K_FINAL)
     leaf_ids = [n["node_id"] for n in nodes_k if n["is_leaf"]]
 
     gsel = grouped_splits[f["fold"] % len(grouped_splits)]
@@ -85,12 +95,13 @@ for f in class_folds:
     Zk_probe = Z_train[gsel["val_idx"]][sel]
     yk_probe = labels[gsel["val_idx"]][sel]
     true_leaf = np.array(leaf_ids)[[cls_k.index(c) for c in yk_probe]]
-    pack_k = _probe_pack(Zk_probe, nodes_k, true_leaf=true_leaf)
+    pack_k = _probe_pack(Zk_probe, nodes_k, true_leaf=true_leaf,
+                         leaf_bank=(known, bank_k))
 
     umask = np.isin(labels, unk)
     Zu, yu = Z_train[umask], labels[umask]
     ideal = np.array([lca_ideal_node(nodes_k, cls_k, c, COARSE) for c in yu])
-    pack_u = _probe_pack(Zu, nodes_k, ideal=ideal)
+    pack_u = _probe_pack(Zu, nodes_k, ideal=ideal, leaf_bank=(known, bank_k))
 
     pred_k = _pred_margin(pack_k, tau, ood_idx)
     pred_u = _pred_margin(pack_u, tau, ood_idx)
@@ -114,12 +125,17 @@ for f in class_folds:
         elif p == root_k:
             level = "terlalu_umum"; name = "Hewan"
         else:
-            same = any(COARSE.get(c) == COARSE.get(yu[i])
-                       for c in nodes_k[p]["member_classes"])
-            level = "tepat" if same else "salah_cabang"
-            _vc = pd.Series([COARSE.get(c) for c in nodes_k[p]["member_classes"]
-                             if COARSE.get(c) is not None]).value_counts()
-            name = str(_vc.index[0]) if len(_vc) else f"#{p}"
+            # "tepat" ketat: node harus murni (purity coarse_group >= 0.9) DAN
+            # coarse_group dominannya sama dengan coarse_group kelas unknown.
+            # Node campuran yang kebetulan memuat kerabat dianggap salah_cabang.
+            _cg = [COARSE.get(c) for c in nodes_k[p]["member_classes"]
+                   if COARSE.get(c) is not None]
+            _vc = pd.Series(_cg).value_counts()
+            _purity = float(_vc.iloc[0] / len(_cg)) if len(_cg) else 0.0
+            _dominant = str(_vc.index[0]) if len(_vc) else f"#{p}"
+            exact = (_purity >= 0.90 and _dominant == COARSE.get(yu[i]))
+            level = "tepat" if exact else "salah_cabang"
+            name = _dominant
         pu_records.append({"fold": f["fold"], "image_id": train_df[umask].image_id.values[i],
                            "true_class": yu[i], "coarse_group": COARSE.get(yu[i]),
                            "pred": p, "level": level, "prediction": name,
@@ -193,8 +209,21 @@ C = pd.DataFrame([{"hasil": k, "jumlah": int(_counts.get(k, 0)),
                    "proporsi": float(_counts.get(k, 0) / len(pu_df)),
                    "status": "proxy"} for k in
                   ["tepat", "terlalu_umum", "salah_cabang", "mislabel", "ood"]])
-C.to_csv(Path(CFG["TABLE_DIR"]) / "table_C_scope_widening.csv", index=False)
+_c_path = Path(CFG["TABLE_DIR"]) / "table_C_scope_widening.csv"
+_old_path = Path(CFG["TABLE_DIR"]) / "table_C_OLD.csv"
+if _c_path.exists() and not _old_path.exists():
+    _c_path.replace(_old_path)
+C.to_csv(_c_path, index=False)
 display(C.round(4))
+
+# Perbandingan definisi "tepat" lama (memuat kerabat) vs baru (purity >= 0.9).
+if _old_path.exists():
+    _oldC = pd.read_csv(_old_path).set_index("hasil")
+    _cmpC = C.set_index("hasil")[["jumlah", "proporsi"]].join(
+        _oldC[["jumlah", "proporsi"]], lsuffix="_baru", rsuffix="_lama", how="outer")
+    _cmpC = _cmpC.reindex(["tepat", "terlalu_umum", "salah_cabang", "mislabel", "ood"])
+    print("Tabel C lama (definisi longgar) vs baru (definisi ketat):")
+    display(_cmpC.round(4))
 
 # C2: untuk tiap kelas yang ditahan, hasil modal (level, label node)
 _c2_rows = []
@@ -209,44 +238,73 @@ C2.to_csv(Path(CFG["TABLE_DIR"]) / "table_C2_per_class_landing.csv", index=False
 display(C2.head(12).round(3))
 
 # %%
-# ---------- Tabel D: OOD sanity dengan CIFAR-10 (opsional) ----------
-_table_D = None
-try:
-    from torchvision.datasets import CIFAR10
-    from extract_features import encode_paths, load_model
+# ---------- Tabel D: OOD sanity dengan probe sintetis ----------
+# CIFAR-10 tidak tersedia lokal; sebagai pengganti resmi dipakai 300 gambar
+# non-hewan sintetis: noise Gaussian, gradien/tekstur acak, dan blok warna.
+from PIL import Image
+from extract_features import encode_paths, load_model
 
-    _cifar_root = Path(CFG["CACHE_DIR"]) / "cifar"
-    if not (_cifar_root / "cifar-10-batches-py").exists():
-        raise RuntimeError("dataset CIFAR-10 tidak tersedia lokal; unduhan otomatis "
-                           "dilewati agar eksekusi tidak menggantung")
-    ood_dir = Path(CFG["CACHE_DIR"]) / "ood_cifar"
-    ood_dir.mkdir(parents=True, exist_ok=True)
-    ds = CIFAR10(root=str(_cifar_root), train=False, download=False)
-    pick = {0: "airplane", 1: "automobile", 8: "ship", 9: "truck"}
-    want = {k: 50 for k in pick}
-    paths = []
-    for img, lab in ds:
-        if lab in want and want[lab] > 0:
-            p = ood_dir / f"{pick[lab]}_{want[lab]:03d}.png"
-            img.save(p); paths.append(p); want[lab] -= 1
-        if all(v == 0 for v in want.values()):
-            break
-    model, tf, device, _ = load_model(SPACE_BB)
-    F_ood = encode_paths(model, tf, device, [str(p) for p in paths], batch_size=32)
+_ood_dir = Path(CFG["CACHE_DIR"]) / "ood_synthetic"
+_ood_dir.mkdir(parents=True, exist_ok=True)
+_paths, _kinds = [], []
+_rng = np.random.default_rng(SEED)
+for i in range(100):
+    arr = np.clip(_rng.normal(127, 60, (224, 224, 3)), 0, 255).astype(np.uint8)
+    p = _ood_dir / f"noise_{i:03d}.png"; Image.fromarray(arr).save(p)
+    _paths.append(p); _kinds.append("noise")
+for i in range(100):
+    gy, gx = np.mgrid[0:224, 0:224].astype(np.float32)
+    ang = _rng.uniform(0, 2 * np.pi)
+    base = 127 + 80 * np.sin(0.03 * gx * np.cos(ang) + 0.03 * gy * np.sin(ang)
+                             + _rng.uniform(0, 10))
+    tint = _rng.uniform(0.5, 1.2, 3)
+    arr = np.clip(base[..., None] * tint, 0, 255).astype(np.uint8)
+    p = _ood_dir / f"texture_{i:03d}.png"; Image.fromarray(arr).save(p)
+    _paths.append(p); _kinds.append("texture")
+for i in range(100):
+    arr = np.zeros((224, 224, 3), dtype=np.uint8)
+    for _ in range(int(_rng.integers(3, 9))):
+        y0, x0 = int(_rng.integers(0, 180)), int(_rng.integers(0, 180))
+        h, w = int(_rng.integers(20, 100)), int(_rng.integers(20, 100))
+        arr[y0:y0 + h, x0:x0 + w] = _rng.integers(0, 256, 3)
+    p = _ood_dir / f"blocks_{i:03d}.png"; Image.fromarray(arr).save(p)
+    _paths.append(p); _kinds.append("blocks")
+
+_try_d = True
+try:
+    _model, _tf, _device, _ = load_model(SPACE_BB)
+    F_ood = encode_paths(_model, _tf, _device, [str(p) for p in _paths], batch_size=32)
     Z_ood = l2norm(F_ood)
     if RUNTIME["space"]["pca"]:
         Z_ood = l2norm(RUNTIME["space"]["pca_obj"].transform(Z_ood))
     ood_pred = [predict_hierarchical(z, RUNTIME) for z in Z_ood]
-    ood_lv = pd.Series([o["level"] for o in ood_pred]).value_counts()
-    _table_D = pd.DataFrame([{"level": k, "jumlah": int(v),
-                              "proporsi": float(v / len(ood_pred))} for k, v in ood_lv.items()])
-    _table_D["ood_rejection_rate"] = float(ood_lv.get("out_of_domain", 0) / len(ood_pred))
+    _d_rows = pd.DataFrame({
+        "jenis": _kinds,
+        "level": [o["level"] for o in ood_pred],
+        "prediction": [o["prediction"] for o in ood_pred],
+    })
+    _lv = _d_rows.groupby(["jenis", "level"]).size().unstack(fill_value=0)
+    _table_D = _lv.reset_index()
+    _tot = _d_rows.groupby("jenis").size()
+    _table_D["n"] = _table_D["jenis"].map(_tot)
+    _table_D["ood_rejection_rate"] = (
+        _table_D.get("out_of_domain", 0) / _table_D["n"]).round(4)
     _table_D.to_csv(Path(CFG["TABLE_DIR"]) / "table_D_ood_sanity.csv", index=False)
     display(_table_D)
+    _overall = float((_d_rows.level == "out_of_domain").mean())
+    print(f"OOD rejection sintetis keseluruhan: {_overall:.3f} "
+          f"({int((_d_rows.level == 'out_of_domain').sum())}/{len(_d_rows)})")
+    _note = ("- Tabel D memakai probe OOD SINTETIS (100 noise + 100 gradien/tekstur "
+             "+ 100 blok warna) karena CIFAR-10 tidak tersedia; bukan benchmark OOD "
+             "nyata, hanya sanity check.\n")
+    _iss = (Path(CFG["OUT_DIR"]) / "ISSUES.md").read_text(encoding="utf-8")
+    if "probe OOD SINTETIS" not in _iss:
+        with open(Path(CFG["OUT_DIR"]) / "ISSUES.md", "a", encoding="utf-8") as f:
+            f.write(_note)
 except Exception as e:
-    print(f"Tabel D dilewati: {type(e).__name__}: {str(e)[:200]}")
+    print(f"Tabel D sintetis gagal: {type(e).__name__}: {str(e)[:200]}")
     with open(Path(CFG["OUT_DIR"]) / "ISSUES.md", "a", encoding="utf-8") as f:
-        f.write(f"\n- Tabel D (CIFAR-10 OOD) dilewati: {type(e).__name__}: {str(e)[:200]}\n")
+        f.write(f"\n- Tabel D sintetis gagal: {type(e).__name__}: {str(e)[:200]}\n")
 
 # %%
 # ---------- Tabel E: observasi test tanpa label ----------

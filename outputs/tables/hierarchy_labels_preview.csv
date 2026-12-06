@@ -25,36 +25,36 @@ node_id,n_anggota,anggota,label,aktif,purity,sumber
 83,2,"koala, wombat",Mamalia,False,1.0,auto_draft_taxonomy:coarse_group
 84,2,"flamingo, goose",Burung,False,1.0,auto_draft_taxonomy:coarse_group
 85,5,"hamster, hedgehog, mouse, porcupine, rat",Mamalia,False,1.0,auto_draft_taxonomy:coarse_group
-86,4,"jellyfish, octopus, seahorse, squid",Invertebrata Laut,True,0.75,auto_draft_taxonomy:coarse_group
+86,4,"jellyfish, octopus, seahorse, squid",,False,0.0,auto_draft_taxonomy:None
 87,4,"antelope, kangaroo, okapi, zebra",Mamalia,False,1.0,auto_draft_taxonomy:coarse_group
-88,3,"dragonfly, fly, mosquito",Serangga,False,1.0,auto_draft_taxonomy:coarse_group
-89,3,"hornbill, pelecaniformes, woodpecker",Burung,False,1.0,auto_draft_taxonomy:coarse_group
+88,3,"dragonfly, fly, mosquito",Serangga,True,1.0,auto_draft_taxonomy:coarse_group
+89,3,"hornbill, pelecaniformes, woodpecker",Burung,True,1.0,auto_draft_taxonomy:coarse_group
 90,3,"koala, panda, wombat",Mamalia,False,1.0,auto_draft_taxonomy:coarse_group
 91,2,"crow, eagle",Burung,False,1.0,auto_draft_taxonomy:coarse_group
-92,3,"cockroach, grasshopper, moth",Serangga,False,1.0,auto_draft_taxonomy:coarse_group
+92,3,"cockroach, grasshopper, moth",Serangga,True,1.0,auto_draft_taxonomy:coarse_group
 93,6,"hamster, hedgehog, mouse, otter, porcupine, rat",Mamalia,False,1.0,auto_draft_taxonomy:coarse_group
 94,2,"snake, turtle",Reptil,False,1.0,auto_draft_taxonomy:coarse_group
 95,7,"bison, goat, hippopotamus, ox, pig, rhinoceros ...",Mamalia,False,1.0,auto_draft_taxonomy:coarse_group
-96,4,"crow, eagle, parrot, pigeon",Burung,False,1.0,auto_draft_taxonomy:coarse_group
+96,4,"crow, eagle, parrot, pigeon",Burung,True,1.0,auto_draft_taxonomy:coarse_group
 97,5,"goldfish, jellyfish, octopus, seahorse, squid",,False,0.0,auto_draft_taxonomy:None
-98,4,"cockroach, grasshopper, lobster, moth",Serangga,False,0.75,auto_draft_taxonomy:coarse_group
+98,4,"cockroach, grasshopper, lobster, moth",Invertebrata,False,1.0,auto_draft_taxonomy:vertebrate_status
 99,3,"coyote, dog, wolf",Mamalia,False,1.0,auto_draft_taxonomy:coarse_group
 100,9,"hamster, hedgehog, koala, mouse, otter, panda ...",Mamalia,False,1.0,auto_draft_taxonomy:coarse_group
 101,6,"coyote, dog, leopard, lion, tiger, wolf",Mamalia,False,1.0,auto_draft_taxonomy:coarse_group
-102,4,"flamingo, goose, snake, turtle",Vertebrata,False,1.0,auto_draft_taxonomy:vertebrate_status
+102,4,"flamingo, goose, snake, turtle",Vertebrata,True,1.0,auto_draft_taxonomy:vertebrate_status
 103,11,"antelope, bison, goat, hippopotamus, kangaroo, okapi ...",Mamalia,False,1.0,auto_draft_taxonomy:coarse_group
 104,2,"owl, oyster",,False,0.0,auto_draft_taxonomy:None
 105,8,"dolphin, goldfish, jellyfish, octopus, seahorse, shark ...",,False,0.0,auto_draft_taxonomy:None
-106,7,"cockroach, dragonfly, fly, grasshopper, lobster, mosquito ...",Serangga,True,0.8571,auto_draft_taxonomy:coarse_group
-107,4,"hornbill, lizard, pelecaniformes, woodpecker",Burung,False,0.75,auto_draft_taxonomy:coarse_group
+106,7,"cockroach, dragonfly, fly, grasshopper, lobster, mosquito ...",Invertebrata,True,1.0,auto_draft_taxonomy:vertebrate_status
+107,4,"hornbill, lizard, pelecaniformes, woodpecker",Vertebrata,False,1.0,auto_draft_taxonomy:vertebrate_status
 108,3,"cat, owl, oyster",,False,0.0,auto_draft_taxonomy:None
 109,17,"antelope, bison, coyote, dog, goat, hippopotamus ...",Mamalia,False,1.0,auto_draft_taxonomy:coarse_group
-110,12,"dolphin, flamingo, goldfish, goose, jellyfish, octopus ...",Vertebrata,False,0.75,auto_draft_taxonomy:vertebrate_status
+110,12,"dolphin, flamingo, goldfish, goose, jellyfish, octopus ...",,False,0.0,auto_draft_taxonomy:None
 111,20,"antelope, bison, chimpanzee, coyote, dog, goat ...",Mamalia,False,1.0,auto_draft_taxonomy:coarse_group
-112,8,"crow, eagle, hornbill, lizard, parrot, pelecaniformes ...",Burung,True,0.875,auto_draft_taxonomy:coarse_group
-113,29,"antelope, bison, chimpanzee, coyote, dog, goat ...",Mamalia,False,1.0,auto_draft_taxonomy:coarse_group
-114,10,"cat, cockroach, dragonfly, fly, grasshopper, lobster ...",Invertebrata,True,0.8,auto_draft_taxonomy:vertebrate_status
-115,37,"antelope, bison, chimpanzee, coyote, crow, dog ...",Mamalia,True,0.7838,auto_draft_taxonomy:coarse_group
-116,49,"antelope, bison, chimpanzee, coyote, crow, dog ...",Vertebrata,False,0.9388,auto_draft_taxonomy:vertebrate_status
-117,59,"antelope, bison, cat, chimpanzee, cockroach, coyote ...",Vertebrata,True,0.8136,auto_draft_taxonomy:vertebrate_status
+112,8,"crow, eagle, hornbill, lizard, parrot, pelecaniformes ...",Vertebrata,False,1.0,auto_draft_taxonomy:vertebrate_status
+113,29,"antelope, bison, chimpanzee, coyote, dog, goat ...",Mamalia,True,1.0,auto_draft_taxonomy:coarse_group
+114,10,"cat, cockroach, dragonfly, fly, grasshopper, lobster ...",,False,0.0,auto_draft_taxonomy:None
+115,37,"antelope, bison, chimpanzee, coyote, crow, dog ...",Vertebrata,False,1.0,auto_draft_taxonomy:vertebrate_status
+116,49,"antelope, bison, chimpanzee, coyote, crow, dog ...",Vertebrata,True,0.9388,auto_draft_taxonomy:vertebrate_status
+117,59,"antelope, bison, cat, chimpanzee, cockroach, coyote ...",,False,0.0,auto_draft_taxonomy:None
 118,60,"antelope, bison, cat, chimpanzee, cockroach, coyote ...",Hewan,True,1.0,auto_draft_taxonomy:root

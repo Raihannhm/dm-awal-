@@ -335,10 +335,10 @@
         "squid"
       ],
       "n_anggota": 4,
-      "label": "Invertebrata Laut",
-      "active": true,
-      "label_source": "auto_draft_taxonomy:coarse_group",
-      "purity": 0.75
+      "label": null,
+      "active": false,
+      "label_source": "auto_draft_taxonomy:None",
+      "purity": 0.0
     },
     {
       "node_id": 87,
@@ -363,7 +363,7 @@
       ],
       "n_anggota": 3,
       "label": "Serangga",
-      "active": false,
+      "active": true,
       "label_source": "auto_draft_taxonomy:coarse_group",
       "purity": 1.0
     },
@@ -376,7 +376,7 @@
       ],
       "n_anggota": 3,
       "label": "Burung",
-      "active": false,
+      "active": true,
       "label_source": "auto_draft_taxonomy:coarse_group",
       "purity": 1.0
     },
@@ -414,7 +414,7 @@
       ],
       "n_anggota": 3,
       "label": "Serangga",
-      "active": false,
+      "active": true,
       "label_source": "auto_draft_taxonomy:coarse_group",
       "purity": 1.0
     },
@@ -473,7 +473,7 @@
       ],
       "n_anggota": 4,
       "label": "Burung",
-      "active": false,
+      "active": true,
       "label_source": "auto_draft_taxonomy:coarse_group",
       "purity": 1.0
     },
@@ -501,10 +501,10 @@
         "moth"
       ],
       "n_anggota": 4,
-      "label": "Serangga",
+      "label": "Invertebrata",
       "active": false,
-      "label_source": "auto_draft_taxonomy:coarse_group",
-      "purity": 0.75
+      "label_source": "auto_draft_taxonomy:vertebrate_status",
+      "purity": 1.0
     },
     {
       "node_id": 99,
@@ -564,7 +564,7 @@
       ],
       "n_anggota": 4,
       "label": "Vertebrata",
-      "active": false,
+      "active": true,
       "label_source": "auto_draft_taxonomy:vertebrate_status",
       "purity": 1.0
     },
@@ -631,10 +631,10 @@
         "moth"
       ],
       "n_anggota": 7,
-      "label": "Serangga",
+      "label": "Invertebrata",
       "active": true,
-      "label_source": "auto_draft_taxonomy:coarse_group",
-      "purity": 0.8571
+      "label_source": "auto_draft_taxonomy:vertebrate_status",
+      "purity": 1.0
     },
     {
       "node_id": 107,
@@ -645,10 +645,10 @@
         "woodpecker"
       ],
       "n_anggota": 4,
-      "label": "Burung",
+      "label": "Vertebrata",
       "active": false,
-      "label_source": "auto_draft_taxonomy:coarse_group",
-      "purity": 0.75
+      "label_source": "auto_draft_taxonomy:vertebrate_status",
+      "purity": 1.0
     },
     {
       "node_id": 108,
@@ -707,10 +707,10 @@
         "whale"
       ],
       "n_anggota": 12,
-      "label": "Vertebrata",
+      "label": null,
       "active": false,
-      "label_source": "auto_draft_taxonomy:vertebrate_status",
-      "purity": 0.75
+      "label_source": "auto_draft_taxonomy:None",
+      "purity": 0.0
     },
     {
       "node_id": 111,
@@ -755,10 +755,10 @@
         "woodpecker"
       ],
       "n_anggota": 8,
-      "label": "Burung",
-      "active": true,
-      "label_source": "auto_draft_taxonomy:coarse_group",
-      "purity": 0.875
+      "label": "Vertebrata",
+      "active": false,
+      "label_source": "auto_draft_taxonomy:vertebrate_status",
+      "purity": 1.0
     },
     {
       "node_id": 113,
@@ -795,7 +795,7 @@
       ],
       "n_anggota": 29,
       "label": "Mamalia",
-      "active": false,
+      "active": true,
       "label_source": "auto_draft_taxonomy:coarse_group",
       "purity": 1.0
     },
@@ -814,10 +814,10 @@
         "oyster"
       ],
       "n_anggota": 10,
-      "label": "Invertebrata",
-      "active": true,
-      "label_source": "auto_draft_taxonomy:vertebrate_status",
-      "purity": 0.8
+      "label": null,
+      "active": false,
+      "label_source": "auto_draft_taxonomy:None",
+      "purity": 0.0
     },
     {
       "node_id": 115,
@@ -861,10 +861,10 @@
         "zebra"
       ],
       "n_anggota": 37,
-      "label": "Mamalia",
-      "active": true,
-      "label_source": "auto_draft_taxonomy:coarse_group",
-      "purity": 0.7838
+      "label": "Vertebrata",
+      "active": false,
+      "label_source": "auto_draft_taxonomy:vertebrate_status",
+      "purity": 1.0
     },
     {
       "node_id": 116,
@@ -921,7 +921,7 @@
       ],
       "n_anggota": 49,
       "label": "Vertebrata",
-      "active": false,
+      "active": true,
       "label_source": "auto_draft_taxonomy:vertebrate_status",
       "purity": 0.9388
     },
@@ -989,10 +989,10 @@
         "zebra"
       ],
       "n_anggota": 59,
-      "label": "Vertebrata",
-      "active": true,
-      "label_source": "auto_draft_taxonomy:vertebrate_status",
-      "purity": 0.8136
+      "label": null,
+      "active": false,
+      "label_source": "auto_draft_taxonomy:None",
+      "purity": 0.0
     },
     {
       "node_id": 118,

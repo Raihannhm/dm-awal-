@@ -54,6 +54,36 @@ else:
     print("Aturan margin tidak dipakai (tidak menurunkan mislabel tanpa biaya retention).")
 
 # %%
+# ---- A6: ablasi centering. Prototipe dari fitur dikurangi rata-rata
+# class-balanced TRAIN (tiap kelas berbobot sama) vs tanpa centering.
+_class_means = np.stack([Z_train[labels == c].mean(axis=0) for c in CLASSES])
+_mu_bal = _class_means.mean(axis=0)
+
+
+def _closed_acc(center):
+    accs = []
+    for s in grouped_splits:
+        Ztr, Zva = Z_train[s["train_idx"]], Z_train[s["val_idx"]]
+        if center:
+            Ztr = Ztr - _mu_bal
+            Zva = Zva - _mu_bal
+        Pc, cl = prototypes(l2norm(Ztr), labels[s["train_idx"]])
+        pred = np.array(cl)[np.argmin(
+            cosine_distance_matrix(l2norm(Zva), Pc), axis=1)]
+        accs.append(accuracy_score(labels[s["val_idx"]], pred))
+    return float(np.mean(accs))
+
+
+_center_df = pd.DataFrame([
+    {"ablation": "A6_centering", "setting": "tanpa centering",
+     "metric": "closed_set_accuracy", "value": _closed_acc(False)},
+    {"ablation": "A6_centering", "setting": "class-balanced train centering",
+     "metric": "closed_set_accuracy", "value": _closed_acc(True)},
+])
+print("Ablasi centering (closed-set accuracy 5-fold):")
+display(_center_df.round(4))
+
+# %%
 # ---- Ringkasan seluruh ablasi (format panjang) ----
 abl = []
 for _, r in bb_df.iterrows():
@@ -80,6 +110,7 @@ for _, r in margin_df.iterrows():
     for met in ["retention", "mislabeling", "HA"]:
         abl.append({"ablation": "A5_margin", "setting": sett,
                     "metric": met, "value": float(r[met])})
+abl.extend(_center_df.to_dict("records"))
 abl_df = pd.DataFrame(abl)
 abl_df.to_csv(Path(CFG["TABLE_DIR"]) / "ablation_summary.csv", index=False)
 
