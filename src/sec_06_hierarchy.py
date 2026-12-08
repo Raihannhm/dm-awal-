@@ -234,6 +234,15 @@ print(f"taxonomy_tree.json: {len(TAXO.nodes)} node ({(~_tax_nodes.tingkat.eq('ro
 display(_tax_nodes.sort_values(["tingkat", "n_kelas"], ascending=[True, False])
         .reset_index(drop=True))
 
+# %% [markdown]
+# ### 6.1 Gambar Pohon Taksonomi (pohon BARU, dipakai untuk label kelompok)
+#
+# Baca dari kiri (umum) ke kanan (spesies). Kotak = label yang bisa keluar untuk
+# gambar unknown. Gambar unknown diberi label kotak paling kanan yang disepakati
+# (>= alpha) oleh tetangga terdekatnya di ruang CLIP; bila tidak ada kesepakatan
+# ia naik ke kotak di kirinya, sampai "Hewan". Bandingkan dengan dendrogram
+# pohon clustering LAMA di Seksi 7.
+
 # %%
 # Gambar pohon taksonomi (pohon yang DIPAKAI untuk memberi label kelompok).
 # Kiri = umum (Hewan), kanan = spesies. Kotak = label yang bisa keluar sebagai
