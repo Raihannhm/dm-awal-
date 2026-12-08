@@ -16,13 +16,19 @@
 # punya kekencangan berbeda). Threshold dibuat **monoton** bottom-up
 # (`tau_parent >= max(tau_children)`).
 #
-# Kalibrasi memakai 6 class-fold pseudo-unknown: known probe = validasi dari
+# Kalibrasi memakai 12 class-fold pseudo-unknown: known probe = validasi dari
 # kelas known, pseudo-unknown = seluruh gambar kelas yang ditahan. Objektif:
 # **maksimalkan HA pseudo-unknown dengan kendala known leaf retention >= 0.90**.
+#
+# Dari threshold ini, metode final hanya memakai **threshold leaf** (spesies
+# dikenal atau bukan) dan **threshold root** (hewan atau bukan). Penentuan
+# kelompok untuk gambar yang naik memakai **rute taksonomi**, yang parameternya
+# (`k`, `alpha`) dikalibrasi di bagian akhir seksi ini.
 
 # %%
 from sklearn.model_selection import StratifiedGroupKFold
-from sklearn.cluster import KMeans
+
+from hosr.features import class_prototype_bank
 
 tree = load_json(Path(CFG["ARTIFACT_DIR"]) / "tree.json")
 _tree_nodes = {int(n["node_id"]): n for n in tree["nodes"]}
@@ -41,21 +47,6 @@ BETA_GRID = [1.0, 1.5, 2.0, 2.5, 3.0, 4.0]
 GAMMA_GRID = [1.0, 1.5, 2.0, 2.5, 3.0]
 SCALE_GRID = [0.85, 0.90, 0.95, 1.0, 1.05, 1.10, 1.15]
 K_GRID = [1, 2, 3]
-
-
-def class_prototype_bank(Z, y, classes, k):
-    """Bank k prototipe per kelas (KMeans pada train kelas itu)."""
-    bank = np.zeros((len(classes), k, Z.shape[1]), dtype=np.float32)
-    for i, c in enumerate(classes):
-        X = Z[y == c]
-        if len(X) == 0:
-            continue
-        if k == 1 or len(X) < k:
-            bank[i] = X.mean(axis=0)
-        else:
-            km = KMeans(n_clusters=k, random_state=SEED, n_init=10).fit(X)
-            bank[i] = km.cluster_centers_
-    return bank
 
 
 def _leaf_bank_distances(Z, nodes, classes, bank):
@@ -101,7 +92,7 @@ def oof_node_distances(Z, y, groups, classes, nodes, n_inner=3, k=1):
         C = node_centroids_from_protos(Ptr, cls_tr, nodes)
         Dva = cosine_distance_matrix(Z[va], C)
         if k > 1:
-            bank = class_prototype_bank(Z[tr], y[tr], classes, k)
+            bank = class_prototype_bank(Z[tr], y[tr], classes, k, seed=SEED)
             leaf_d = _leaf_bank_distances(Z[va], leaves, classes, bank)
             for nid, d in leaf_d.items():
                 Dva[:, nid] = d
@@ -269,7 +260,7 @@ for f in class_folds:
                                         n_inner=3, k=kk)
         caps_k = _upper_bounds(Dv_neg, nodes_k)
         qstats, med, mad, mean, std = _base_stats(Dv, nodes_k)
-        bank_k = class_prototype_bank(Zk, yk, known, kk)
+        bank_k = class_prototype_bank(Zk, yk, known, kk, seed=SEED)
         Pk, Dpk, _ = _path_matrices(Zk_probe, nodes_k, (known, bank_k))
         Pu, Dpu, _ = _path_matrices(Zu, nodes_k, (known, bank_k))
 
@@ -341,7 +332,7 @@ Dv_full, Dv_neg_full = oof_node_distances(
     Z_train, labels, train_df.dup_group.values, CLASSES, _full_nodes, n_inner=5,
     k=K_FINAL)
 caps_full = _upper_bounds(Dv_neg_full, _full_nodes)
-bank_full = class_prototype_bank(Z_train, labels, CLASSES, K_FINAL)
+bank_full = class_prototype_bank(Z_train, labels, CLASSES, K_FINAL, seed=SEED)
 np.save(Path(CFG["ARTIFACT_DIR"]) / "class_prototype_bank.npy", bank_full)
 qf, medf, madf, meanf, stdf = _base_stats(Dv_full, _full_nodes)
 if FORMULA_FINAL == "A":
@@ -411,21 +402,78 @@ fig.tight_layout(); fig.savefig(Path(CFG["FIG_DIR"]) / "tradeoff_curve.png", bbo
 plt.show()
 
 # %% [markdown]
+# ### Kalibrasi rute taksonomi (`k`, `alpha`)
+#
+# Untuk tiap class-fold, seluruh gambar kelas yang ditahan dirute memakai
+# prototipe **kelas known saja** (ruang rute dari Seksi 5). Hasilnya dinilai:
+# **tepat** (label = nenek moyang asli kelas itu), **salah cabang**, atau
+# **root**. Aturan pilih: salah cabang rata-rata <= 5%, lalu tepat tertinggi;
+# bila seri, pilih yang labelnya lebih spesifik. Tidak ada data test/GT yang
+# dipakai.
+
+# %%
+ROUTE_K_GRID = [3, 5, 7]
+ROUTE_ALPHA_GRID = [0.5, 0.6, 0.7, 0.8, 0.9]
+ROUTE_MAX_SALAH = 0.05
+_P_route_cls = {}
+_rc_rows = []
+for f in class_folds:
+    known, unk = f["known_classes"], f["unknown_classes"]
+    Pk_r, _ = prototypes(R_train[np.isin(labels, known)], labels[np.isin(labels, known)],
+                         classes=known)
+    umask = np.isin(labels, unk)
+    S_u = R_train[umask] @ Pk_r.T
+    yu = labels[umask]
+    benar = [set(TAXO.ancestor_labels(c)) for c in yu]
+    for kk in ROUTE_K_GRID:
+        for al in ROUTE_ALPHA_GRID:
+            nodes_r, _ = TAXO.route(S_u, known, k=kk, alpha=al)
+            hasil = np.array(["root" if nid == TAXO.root_id else
+                              ("tepat" if TAXO.nodes[nid].label in b else "salah")
+                              for nid, b in zip(nodes_r, benar)])
+            sub = np.array([TAXO.nodes[nid].level == "subgroup" for nid in nodes_r])
+            _rc_rows.append({"fold": f["fold"], "k": kk, "alpha": al,
+                             "tepat": float(np.mean(hasil == "tepat")),
+                             "salah_cabang": float(np.mean(hasil == "salah")),
+                             "root": float(np.mean(hasil == "root")),
+                             "tepat_subgroup": float(np.mean((hasil == "tepat") & sub))})
+route_cal = (pd.DataFrame(_rc_rows).groupby(["k", "alpha"], as_index=False)
+             .mean(numeric_only=True).drop(columns="fold"))
+route_cal.to_csv(Path(CFG["TABLE_DIR"]) / "route_calibration_grid.csv", index=False)
+_feas = route_cal[route_cal.salah_cabang <= ROUTE_MAX_SALAH]
+if len(_feas):
+    _rbest = _feas.sort_values(["tepat", "tepat_subgroup"], ascending=False).iloc[0]
+    route_note = f"tepat maksimum dengan salah cabang <= {ROUTE_MAX_SALAH:.0%}"
+else:
+    _rbest = route_cal.sort_values(["salah_cabang", "tepat"], ascending=[True, False]).iloc[0]
+    route_note = "tidak ada konfigurasi memenuhi batas salah cabang; dipilih salah cabang terkecil"
+ROUTE_K = int(_rbest["k"])
+ROUTE_ALPHA = float(_rbest["alpha"])
+node_thresholds["route"] = {"backbone": ROUTE_BACKBONE, "k": ROUTE_K, "alpha": ROUTE_ALPHA,
+                            "objective": route_note}
+save_json(node_thresholds, Path(CFG["ARTIFACT_DIR"]) / "node_thresholds.json")
+CFG["ROUTE_FINAL"] = node_thresholds["route"]
+print(f"Rute terpilih: k={ROUTE_K}, alpha={ROUTE_ALPHA} ({route_note})")
+display(route_cal.pivot(index="alpha", columns="k", values="tepat").round(3)
+        .rename_axis(columns="tepat per k"))
+display(route_cal.pivot(index="alpha", columns="k", values="salah_cabang").round(3)
+        .rename_axis(columns="salah cabang per k"))
+
+# %% [markdown]
 # ### Temuan Seksi 8
 #
-# Kalibrasi memilih konfigurasi threshold yang memaksimalkan HA pseudo-unknown
-# selama known leaf retention tetap tinggi. Threshold final dihitung dari
-# distribusi jarak out-of-fold seluruh train pada pohon penuh, lalu diskalakan
-# terpisah untuk leaf dan node internal serta dibuat monoton dari daun ke akar.
-# Ini memastikan scope widening selalu boleh melebar, tidak pernah menyempit.
+# Threshold leaf dan root dihitung dari jarak out-of-fold dan dikalibrasi agar
+# known leaf retention tetap tinggi. Parameter rute taksonomi dipilih terpisah
+# dengan batas salah cabang, sehingga gambar unknown lebih memilih naik ke
+# kategori umum yang benar daripada masuk ke kelompok yang salah.
 
 # %%
 display(Markdown(
-    f"**Temuan.** Formula terpilih **{FORMULA_FINAL}** (param {PARAM_FINAL:g}, "
-    f"s_leaf {S_LEAF_FINAL:g}, s_int {S_INT_FINAL:g}) dengan retention "
-    f"**{best['retention']:.3f}** dan mislabeling **{best['mislabel']:.3f}**, "
-    f"HA pseudo-unknown **{best['HA']:.3f}** ({objective_note}). "
-    f"Threshold final monoton untuk seluruh {len(_full_nodes)} node dan tersimpan di "
-    f"`outputs/artifacts/node_thresholds.json`."
+    f"**Temuan.** Formula threshold terpilih **{FORMULA_FINAL}** (param {PARAM_FINAL:g}, "
+    f"k-prototipe {K_FINAL}, s_leaf {S_LEAF_FINAL:g}, s_int {S_INT_FINAL:g}) dengan retention "
+    f"**{best['retention']:.3f}** dan mislabeling **{best['mislabel']:.3f}** ({objective_note}). "
+    f"Rute taksonomi: **k={ROUTE_K}, alpha={ROUTE_ALPHA:g}** "
+    f"(tepat {_rbest['tepat']:.1%}, salah cabang {_rbest['salah_cabang']:.1%}, "
+    f"root {_rbest['root']:.1%} pada pseudo-unknown; {route_note}). "
+    f"Semua tersimpan di `outputs/artifacts/node_thresholds.json`."
 ))
-

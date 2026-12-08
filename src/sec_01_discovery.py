@@ -33,78 +33,20 @@ if n_err:
     display(meta_df[meta_df.mode == "ERROR"][["image_id", "error"]].head(10))
 
 # %%
-# Taksonomi 60 kelas hewan. coarse_group = kategori luas berbahasa Indonesia,
-# class = kelas Linnaean, vertebrate_status = status vertebrata.
-TAXONOMY = {}
-_mamalia = """antelope bison cat chimpanzee coyote dog dolphin goat gorilla hamster
-hedgehog hippopotamus kangaroo koala leopard lion mouse okapi orangutan otter ox
-panda pig porcupine rat rhinoceros sheep tiger whale wolf wombat zebra""".split()
-_burung = """crow eagle flamingo goose hornbill owl parrot pelecaniformes pigeon
-sandpiper woodpecker""".split()
-_reptil = "lizard snake turtle".split()
-_ikan = {"goldfish": "Actinopterygii", "seahorse": "Actinopterygii",
-         "shark": "Chondrichthyes"}
-_serangga = "cockroach dragonfly fly grasshopper mosquito moth".split()
-_invert = {"jellyfish": "Scyphozoa", "lobster": "Malacostraca",
-           "octopus": "Cephalopoda", "squid": "Cephalopoda", "oyster": "Bivalvia"}
-
-for c in _mamalia:
-    TAXONOMY[c] = ("Mamalia", "Mammalia", "vertebrate")
-for c in _burung:
-    TAXONOMY[c] = ("Burung", "Aves", "vertebrate")
-for c in _reptil:
-    TAXONOMY[c] = ("Reptil", "Reptilia", "vertebrate")
-for c, lc in _ikan.items():
-    TAXONOMY[c] = ("Ikan", lc, "vertebrate")
-for c in _serangga:
-    TAXONOMY[c] = ("Serangga", "Insecta", "invertebrate")
-for c, lc in _invert.items():
-    TAXONOMY[c] = ("Invertebrata Laut", lc, "invertebrate")
-
-missing = [c for c in classes if c not in TAXONOMY]
-extra = [c for c in TAXONOMY if c not in classes]
-assert not missing, f"Kelas belum punya taksonomi: {missing}"
-for c in extra:
-    TAXONOMY.pop(c)
-
-taxonomy_df = pd.DataFrame([
-    {"class_name": c, "coarse_group": g, "class": lc, "vertebrate_status": vs}
-    for c, (g, lc, vs) in TAXONOMY.items()
-]).sort_values("class_name").reset_index(drop=True)
-
-# Subgroup taksonomi (tingkat antara coarse_group dan spesies). Dipakai untuk
-# metrik kemurnian hierarki dan untuk hierarki hibrida. Uncertain menandai
-# kelas yang penempatan subgrupnya paling diperdebatkan.
-SUBGROUP = {
-    "Karnivora": "cat dog wolf coyote lion tiger leopard panda otter".split(),
-    "Ungulata": ("antelope bison ox goat sheep okapi zebra pig hippopotamus "
-                 "rhinoceros").split(),
-    "Primata": "gorilla chimpanzee orangutan".split(),
-    "Rodentia_Insektivora": "rat mouse hamster porcupine hedgehog".split(),
-    "Marsupial": "kangaroo koala wombat".split(),
-    "Mamalia_Laut": "whale dolphin".split(),
-    "Burung_Pemangsa": "eagle owl".split(),
-    "Burung_Air": "goose flamingo pelecaniformes sandpiper".split(),
-    "Burung_Lain": "crow pigeon parrot woodpecker hornbill".split(),
-    "Ikan": "goldfish seahorse shark".split(),
-    "Reptil": "lizard snake turtle".split(),
-    "Serangga": "cockroach dragonfly fly grasshopper moth mosquito".split(),
-    "Krustasea": "lobster".split(),
-    "Moluska": "octopus squid oyster".split(),
-    "Cnidaria": "jellyfish".split(),
-}
-CLASS_SUBGROUP = {c: sg for sg, lst in SUBGROUP.items() for c in lst}
-UNCERTAIN = {"panda", "otter", "hedgehog", "lobster", "pelecaniformes"}
-assert len(CLASS_SUBGROUP) == len(classes) == 60, (
-    f"subgroup {len(CLASS_SUBGROUP)} kelas, data {len(classes)} kelas")
-assert set(CLASS_SUBGROUP) == set(classes), (
-    f"subgroup tidak cocok: {set(CLASS_SUBGROUP) ^ set(classes)}")
-taxonomy_df["subgroup"] = taxonomy_df.class_name.map(CLASS_SUBGROUP)
-taxonomy_df["uncertain"] = taxonomy_df.class_name.isin(UNCERTAIN)
-assert taxonomy_df.subgroup.notna().all()
-assert len(taxonomy_df) == 60
+# Taksonomi 60 kelas dibaca dari configs/taxonomy.json (satu-satunya sumber).
+# coarse_group = kategori luas, subgroup = tingkat antara (ordo/kelompok),
+# class = kelas Linnaean, vertebrate_status = status vertebrata, uncertain =
+# penempatan subgroup yang paling bisa diperdebatkan.
+TAX_CFG = load_json(Path(CFG["CONFIG_DIR"]) / "taxonomy.json")
+taxonomy_df = (pd.DataFrame([{"class_name": c, **v} for c, v in TAX_CFG["classes"].items()])
+               .sort_values("class_name").reset_index(drop=True))
 taxonomy_df = taxonomy_df[["class_name", "coarse_group", "subgroup", "class",
                            "vertebrate_status", "uncertain"]]
+_missing = sorted(set(classes) - set(taxonomy_df.class_name))
+assert not _missing, f"Kelas belum punya taksonomi di configs/taxonomy.json: {_missing}"
+taxonomy_df = taxonomy_df[taxonomy_df.class_name.isin(classes)].reset_index(drop=True)
+assert len(taxonomy_df) == len(classes) == 60
+assert taxonomy_df.notna().all().all()
 
 tax_path = Path(CFG["TABLE_DIR"]) / "taxonomy.csv"
 taxonomy_df.to_csv(tax_path, index=False)

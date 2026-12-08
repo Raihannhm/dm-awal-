@@ -20,9 +20,9 @@ _land["proporsi"] = _land.jumlah / _land.jumlah.sum()
 _land_disp = _land.head(15).copy()
 
 _deskripsi = {
-    "tepat": "naik ke node non-root yang memuat kerabat coarse_group yang sama",
+    "tepat": "diberi label kelompok taksonomi yang memang nenek moyangnya",
     "terlalu_umum": "naik sampai root (Hewan)",
-    "salah_cabang": "naik ke node non-leaf tanpa kerabat",
+    "salah_cabang": "diberi label kelompok taksonomi yang keliru",
     "mislabel": "dipaksa masuk leaf spesies (kasus terburuk)",
     "ood": "ditolak sebagai Non-Hewan (out-of-domain)",
 }
@@ -63,7 +63,11 @@ _main = pd.DataFrame([
     {"kelompok": "B proxy", "metrik": "Mislabeling rate", "nilai": B.mislabeling.mean()},
     {"kelompok": "B proxy", "metrik": "AUROC", "nilai": B.AUROC.mean()},
     {"kelompok": "B proxy", "metrik": "FPR95", "nilai": B.FPR95.mean()},
-    {"kelompok": "C proxy", "metrik": "Hierarchical Appropriateness", "nilai": B.HA.mean()},
+    {"kelompok": "C proxy", "metrik": "Hierarchical Appropriateness (taksonomi)", "nilai": B.HA.mean()},
+    {"kelompok": "C proxy", "metrik": "Unknown tepat (rute taksonomi)",
+     "nilai": float(C.set_index("hasil").proporsi.get("tepat", 0))},
+    {"kelompok": "C proxy", "metrik": "Unknown tepat (pohon clustering lama)",
+     "nilai": float(C.set_index("hasil").proporsi_pohon_lama.get("tepat", 0))},
     {"kelompok": "E observasi", "metrik": "Proporsi test di leaf", "nilai": float(test_lv.get("leaf", 0) / len(test_pred_df))},
     {"kelompok": "E observasi", "metrik": "Sanity probe leaf", "nilai": sanity},
 ])
@@ -82,12 +86,14 @@ _report = f"""# FINAL REPORT - Hierarchical Open-Set Recognition
 ## Ringkasan keputusan
 - **Backbone final**: `{RUNTIME['space']['backbone']}` (frozen, fitur L2).
 - **Ruang fitur**: {'tanpa PCA' if RUNTIME['space']['dim'] is None else f"PCA {RUNTIME['space']['dim']} dim"}{' + whitening' if RUNTIME['space']['whiten'] else ''}, dimensi {Z_train.shape[1]}.
-- **Linkage hierarki**: `{LINKAGE_FINAL}` (cophenetic {lin_df.iloc[0]['cophenetic']:.3f}, ARI taksonomi {lin_df.iloc[0]['taxonomic_ARI']:.3f}).
+- **Pohon untuk label kelompok**: taksonomi asli `configs/taxonomy.json` (Hewan → Vertebrata/Invertebrata → kelompok → sub-kelompok → spesies).
+- **Rute taksonomi**: voting {RUNTIME['route_k']} prototipe terdekat di ruang `{RUNTIME['route_space']['backbone']}`, alpha={RUNTIME['route_alpha']:g} (dikalibrasi lewat class-fold; GT tidak dipakai).
+- **Pohon clustering** (`{LINKAGE_FINAL}`, cophenetic {lin_df.iloc[0]['cophenetic']:.3f}) hanya dipakai untuk kalibrasi threshold leaf/root dan sebagai baseline.
 - **Threshold**: formula {RUNTIME['threshold_meta']['formula']} {RUNTIME['threshold_meta']['params']} (batas atas q0.99 jarak negatif OOF + penjaga monotonisitas).
 - **Multi-prototipe**: k={RUNTIME['threshold_meta']['params'].get('k', 1)} prototipe per kelas, jarak leaf = minimum ke bank.
 - **Class-fold**: 12 fold berulang (bukan 6), bobot unknown lebih merata.
 - **Aturan margin**: {'margin '+format(MARGIN_FINAL,'g') if MARGIN_FINAL is not None else 'tidak dipakai'}.
-- **Node aktif**: {len(RUNTIME['active_ids'])} dari {len(RUNTIME['nodes'])} node; label root = Hewan, OOD = Non-Hewan.
+- **Label root** = Hewan, **OOD** = Non-Hewan (jarak ke centroid root > tau_root).
 
 ## Metrik utama
 | Kelompok | Metrik | Nilai |
@@ -100,13 +106,15 @@ _report = f"""# FINAL REPORT - Hierarchical Open-Set Recognition
 | B | Mislabeling rate | {B.mislabeling.mean():.4f} |
 | B | AUROC | {B.AUROC.mean():.4f} |
 | B | FPR95 | {B.FPR95.mean():.4f} |
-| C | Hierarchical Appropriateness | {B.HA.mean():.4f} |
+| C | Hierarchical Appropriateness (taksonomi) | {B.HA.mean():.4f} |
+| C | Unknown tepat: rute taksonomi vs pohon lama | {C.set_index('hasil').proporsi.get('tepat', 0):.4f} vs {C.set_index('hasil').proporsi_pohon_lama.get('tepat', 0):.4f} |
 | E | Test di leaf (observasi) | {test_lv.get('leaf',0)/len(test_pred_df):.4f} |
 | E | Sanity probe leaf | {sanity:.4f} |
 | D | OOD sintetis ditolak | {_d_ood['ood_rejection_rate'].mean():.4f} |
 
 ## Unknown masuk ke mana (pseudo-unknown, proxy)
 {''.join(f'- **{r.level}**: {r.jumlah} ({r.proporsi:.1%}) - {_deskripsi[r.level]}' + chr(10) for r in _level_sum.itertuples())}
+Tingkat label yang tepat: {', '.join(f'{r.tingkat} {r.proporsi_dari_semua_unknown:.1%}' for r in C3.itertuples())}.
 
 ## Observasi data test
 {''.join(f'- {k}: {v} gambar' + chr(10) for k, v in test_pred_df.level.value_counts().items())}
@@ -114,24 +122,24 @@ Sub-cluster penerima test terbanyak: {', '.join(f'{k} ({v})' for k, v in _top_su
 
 ## Temuan
 1. Sistem menghindari mislabeling: hanya {_level_sum.set_index('level').proporsi.get('mislabel', 0):.1%} pseudo-unknown yang masuk leaf spesies.
-2. Sebagian besar unknown naik ke sub-cluster/root yang bermakna sesuai taksonomi.
+2. Sebagian besar unknown mendapat label kelompok taksonomi yang benar; rute taksonomi lebih sering tepat daripada pohon clustering lama.
 3. Closed-set tetap kuat (accuracy {np.mean(accs):.3f}), menunjukkan abstraksi tidak merusak pengenalan known.
 
 ## Batasan
 - Metrik B/C adalah **proxy** (pseudo-unknown dari train), bukan akurasi unknown nyata.
 - Metrik test adalah **observasi** karena test tanpa label (kecuali Seksi 16 yang memakai GT lewat MD5, dijalankan terpisah).
 - Tabel D memakai **probe OOD sintetis** (noise/texture/blocks), bukan OOD nyata; hasilnya bukan akurasi unknown.
-- Prototipe multi-modal (k=1..3) per kelas; backbone beku; penamaan sub-cluster draft otomatis.
+- Prototipe multi-modal (k=1..3) per kelas; backbone beku (tanpa fine-tuning); taksonomi ditulis manual.
 - Lingkungan CPU: `dinov2_vitb14` dilewati (lihat ISSUES.md); backbone final `{RUNTIME['space']['backbone']}`.
 
 ## Penyimpangan dari plan
 - `dinov2_vitb14` tidak diekstrak karena terlalu lambat di CPU.
-- Menggunakan Python sistem (bukan `.venv` baru).
+- Pohon clustering tidak lagi dipakai untuk menamai kelompok (nama otomatis tidak konsisten dengan taksonomi, lihat `clustering_label_consistency.csv`).
 - UMAP tidak terpasang; visualisasi memakai t-SNE (fallback resmi).
 
 ## Lima hal yang perlu diperiksa pengguna
-1. Edit `configs/hierarchy_labels.json` bila ada nama sub-cluster yang kurang tepat, lalu jalankan ulang dari Seksi 7.
-2. Periksa `outputs/figures/dendrogram_labeled.png` dan `gallery_levels.png` untuk menilai kewajaran kelompok.
+1. Periksa `configs/taxonomy.json` bila ada kelompok/sub-kelompok yang kurang tepat, lalu jalankan ulang notebook.
+2. Periksa `outputs/figures/gallery_levels.png` dan `route_calibration_grid.csv` untuk menilai kewajaran label kelompok.
 3. Tinjau `table_C2_per_class_landing.csv` untuk kelas yang sering mendarat di kelompok kurang sesuai.
 4. Cek `table_E_sensitivity.csv` untuk memahami sensitivitas skala threshold.
 5. Baca `outputs/ISSUES.md` dan `outputs/DECISIONS.md` untuk jejak keputusan.
@@ -143,10 +151,11 @@ print("outputs/FINAL_REPORT.md ditulis.")
 # ### Jawaban inti
 #
 # **Gambar yang tidak dikenal tidak dipaksa menjadi spesies salah.** Ia naik
-# mengikuti pohon: bila cukup dekat dengan sebuah kelompok ia dilabeli nama
-# sub-cluster (mis. Burung/Serangga/Mamalia), bila hanya cocok di level paling
-# umum ia menjadi **Hewan**, dan bila tidak cocok sama sekali ia menjadi
-# **Non-Hewan**. Hanya sebagian kecil yang tetap jatuh ke leaf (mislabeling).
+# mengikuti pohon taksonomi: bila tetangga terdekatnya cukup sepakat pada
+# sebuah kelompok ia dilabeli nama kelompok itu (mis. Karnivora, Burung,
+# Serangga, Invertebrata Laut), bila tidak ada kesepakatan ia menjadi
+# **Hewan**, dan bila tidak cocok sama sekali ia menjadi **Non-Hewan**. Hanya
+# sebagian kecil yang tetap jatuh ke leaf (mislabeling).
 # Angka lengkap ada di tabel di atas dan di `outputs/FINAL_REPORT.md`.
 
 # %%

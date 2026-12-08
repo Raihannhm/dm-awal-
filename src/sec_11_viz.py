@@ -18,66 +18,45 @@ def _img(path):
 
 
 def _path_names(path_ids):
-    out = []
-    for nid in path_ids:
-        n = RUNTIME["nodes"][int(nid)]
-        if n["is_leaf"]:
-            out.append(n["class_name"])
-        elif int(nid) == RUNTIME["root_id"]:
-            out.append("Hewan")
-        else:
-            lab = RUNTIME["label_map"].get(int(nid))
-            out.append(lab if lab else f"#{nid}")
-    return " -> ".join(out)
+    """Jalur node taksonomi -> teks 'lion -> Karnivora -> Mamalia -> ...'."""
+    if len(path_ids) == 0:
+        return RUNTIME["taxonomy"].out_label
+    return " -> ".join(RUNTIME["taxonomy"].nodes[int(n)].label for n in path_ids)
 
 
 # %% [markdown]
-# ### 11.1 Distribusi jarak relatif terhadap threshold per level
+# ### 11.1 Dua keputusan: lolos leaf? lalu seberapa yakin rutenya?
 #
-# Rasio `jarak / threshold` di bawah 1 berarti lolos pada level tersebut. Known
-# seharusnya menumpuk di kiri (lolos leaf), pseudo-unknown bergeser ke kanan.
+# Panel kiri: rasio `jarak leaf / threshold leaf`; di bawah 1 berarti tetap
+# menjadi spesies. Known seharusnya menumpuk di kiri, pseudo-unknown di kanan.
+# Panel kanan: untuk gambar yang naik, porsi suara pemenang pada rute
+# taksonomi (garis putus-putus = alpha). Porsi tinggi = tetangga terdekatnya
+# kompak berasal dari kelompok yang sama.
 
 # %%
-leaf_known, leaf_unk = [], []
-sub_known, sub_unk = [], []
-root_known, root_unk = [], []
+ratio_known, ratio_unk, share_known, share_unk = [], [], [], []
 for fe in fold_eval:
-    nodes, tau = fe["nodes"], fe["tau"]
-    n_leaf, root, ood = fe["n_leaf"], fe["root"], fe["ood_idx"]
-    for pack, preds, tgt in [
-        (fe["pack_k"], fe["pred_k"], "known"),
-        (fe["pack_u"], fe["pred_u"], "unk"),
-    ]:
-        P, Dp = pack["P"], pack["Dp"]
-        for row, p in enumerate(preds):
-            # jarak ke node prediksi: cari posisi p di jalur
-            col = np.where(P[row] == p)[0]
-            if len(col) == 0:
-                continue
-            dist = Dp[row, col[0]]
-            ratio = dist / max(tau[int(p)], 1e-9)
-            if p < n_leaf:
-                (leaf_known if tgt == "known" else leaf_unk).append(ratio)
-            elif p == ood:
-                continue
-            elif p == root:
-                (root_known if tgt == "known" else root_unk).append(ratio)
-            else:
-                (sub_known if tgt == "known" else sub_unk).append(ratio)
+    for pack, shares, rk, sk in [(fe["pack_k"], fe["share_k"], ratio_known, share_known),
+                                 (fe["pack_u"], fe["share_u"], ratio_unk, share_unk)]:
+        P0 = pack["P"][:, 0]
+        rk.extend(pack["Dp"][:, 0] / np.maximum(fe["tau"][P0], 1e-9))
+        sk.extend(shares[~np.isnan(shares)])
 
-fig, axes = plt.subplots(1, 3, figsize=(16, 4.5))
-for ax, (kn, un, title) in zip(axes, [
-        (leaf_known, leaf_unk, "Level Leaf"), (sub_known, sub_unk, "Level Sub-Cluster"),
-        (root_known, root_unk, "Level Root")]):
-    bins = np.linspace(0, 2.0, 40)
-    ax.hist(np.clip(kn, 0, 2), bins=bins, alpha=0.6, label="Known", color="#2a9d8f")
-    ax.hist(np.clip(un, 0, 2), bins=bins, alpha=0.6, label="Pseudo-unknown", color="#e76f51")
-    ax.axvline(1.0, color="black", ls="--", lw=1.5, label="d = tau")
-    ax.set_title(f"Rasio Jarak/Threshold - {title}")
-    ax.set_xlabel("jarak / threshold (dipotong di 2)")
-    ax.set_ylabel("Jumlah sampel")
-    ax.legend(); ax.grid(alpha=0.25)
-fig.suptitle("Known vs Pseudo-Unknown di Tiap Level Scope Widening", fontsize=13)
+fig, axes = plt.subplots(1, 2, figsize=(14, 4.5))
+bins = np.linspace(0, 2.0, 40)
+axes[0].hist(np.clip(ratio_known, 0, 2), bins=bins, alpha=0.6, label="Known", color="#2a9d8f")
+axes[0].hist(np.clip(ratio_unk, 0, 2), bins=bins, alpha=0.6, label="Pseudo-unknown",
+             color="#e76f51")
+axes[0].axvline(1.0, color="black", ls="--", lw=1.5, label="d = tau")
+axes[0].set_title("Leaf: jarak / threshold (dipotong di 2)")
+bins = np.linspace(0, 1.0, 26)
+axes[1].hist(share_known, bins=bins, alpha=0.6, label="Known yang naik", color="#2a9d8f")
+axes[1].hist(share_unk, bins=bins, alpha=0.6, label="Pseudo-unknown", color="#e76f51")
+axes[1].axvline(ROUTE_ALPHA, color="black", ls="--", lw=1.5, label=f"alpha = {ROUTE_ALPHA:g}")
+axes[1].set_title("Rute taksonomi: porsi suara pemenang")
+for ax in axes:
+    ax.set_ylabel("Jumlah sampel"); ax.legend(); ax.grid(alpha=0.25)
+fig.suptitle("Known vs Pseudo-Unknown pada Dua Tahap Keputusan", fontsize=13)
 fig.tight_layout(); fig.savefig(FIG / "distance_distributions.png", bbox_inches="tight")
 plt.show()
 
@@ -85,22 +64,9 @@ plt.show()
 # ### 11.2 Distribusi level: known val, pseudo-unknown, dan test
 
 # %%
-def _level_of(pred, n_leaf, root, ood):
-    if pred < n_leaf:
-        return "leaf"
-    if pred == ood:
-        return "out_of_domain"
-    if pred == root:
-        return "root"
-    return "sub_cluster"
-
-
 _lv_order = ["leaf", "sub_cluster", "root", "out_of_domain"]
-known_lv = pd.Series([_level_of(p, fe["n_leaf"], fe["root"], fe["ood_idx"])
-                      for fe in fold_eval for p in fe["pred_k"]]).value_counts(normalize=True)
-unk_lv = pd.Series([_level_of(r["pred"], fe["n_leaf"], fe["root"], fe["ood_idx"])
-                    for fe in fold_eval for r in pu_records if r["fold"] == fe["fold"]]
-                   ).value_counts(normalize=True)
+known_lv = pd.Series(np.concatenate([fe["lv_k"] for fe in fold_eval])).value_counts(normalize=True)
+unk_lv = pd.Series(np.concatenate([fe["lv_u"] for fe in fold_eval])).value_counts(normalize=True)
 test_lv = test_pred_df.level.value_counts(normalize=True)
 
 fig, ax = plt.subplots(figsize=(10, 5))
@@ -192,11 +158,11 @@ for ax, idx in zip(axes, _examples):
     p = test_df.iloc[int(idx)].path
     ax.imshow(_img(p)); ax.axis("off")
     ratio = row["distance"] / max(row["threshold"], 1e-9)
-    ax.set_title(f"{row['prediction']} [{row['level']}]\nd/tau={ratio:.2f}\n"
+    ax.set_title(f"{row['prediction']} [{row['level']}]\nd/tau leaf={ratio:.2f}\n"
                  f"{_path_names(row['path'])[:70]}", fontsize=8.5)
 for ax in axes[len(_examples):]:
     ax.axis("off")
-fig.suptitle("Contoh Scope Widening pada Data Test (leaf -> sub-cluster -> root -> OOD)",
+fig.suptitle("Contoh Prediksi Test (leaf -> sub-cluster taksonomi -> root -> OOD)",
              fontsize=14)
 fig.tight_layout(); fig.savefig(FIG / "scope_widening_examples.png", bbox_inches="tight")
 plt.show()
@@ -221,7 +187,7 @@ for ax, idx in zip(axes, _ex):
     ax.imshow(_img(path)); ax.axis("off")
     ax.set_title(f"Asli: {r['true_class']} ({r['coarse_group']})\n"
                  f"Mendarat: {r['prediction']} [{r['level']}]\n"
-                 f"d/tau={r['d1']:.2f}/{RUNTIME['tau'].get(int(r['pred']), np.nan):.2f}",
+                 f"d/tau leaf={r['d1']:.2f}/{r['tau_leaf']:.2f}",
                  fontsize=8.5)
 for ax in axes[len(_ex):]:
     ax.axis("off")
@@ -230,10 +196,10 @@ fig.tight_layout(); fig.savefig(FIG / "pseudo_unknown_examples.png", bbox_inches
 plt.show()
 
 # %% [markdown]
-# ### 11.6 Galeri per sub-cluster aktif
+# ### 11.6 Galeri per label taksonomi
 #
-# Galeri memuat contoh gambar test untuk sub-cluster yang menerima paling banyak
-# gambar, sehingga isi tiap kategori bisa diperiksa secara visual.
+# Galeri memuat contoh gambar test untuk label sub-cluster yang menerima paling
+# banyak gambar, sehingga isi tiap kategori bisa diperiksa secara visual.
 
 # %%
 _labels = (test_pred_df[test_pred_df.level == "sub_cluster"]
@@ -252,7 +218,7 @@ for r, lab in enumerate(_labels):
             ax.imshow(_img(test_df.iloc[int(idx)].path))
         if c == 0:
             ax.set_ylabel(lab, fontsize=11, rotation=0, labelpad=45, va="center")
-fig.suptitle("Galeri Gambar Test per Sub-Cluster Aktif", fontsize=14)
+fig.suptitle("Galeri Gambar Test per Label Taksonomi (sub-cluster)", fontsize=14)
 fig.tight_layout(); fig.savefig(FIG / "gallery_levels.png", bbox_inches="tight")
 plt.show()
 print(f"Sub-cluster yang digalerikan: {_labels}")
@@ -260,12 +226,11 @@ print(f"Sub-cluster yang digalerikan: {_labels}")
 # %% [markdown]
 # ### Temuan Seksi 11
 #
-# Distribusi jarak relatif menegaskan mekanisme: known val mayoritas berada di
-# bawah `d/tau < 1` pada leaf, sedangkan pseudo-unknown bergeser ke rasio lebih
-# besar dan berhenti di sub-cluster/root. Level distribution memperlihatkan
-# pergeseran yang konsisten dari known ke pseudo-unknown lalu test. Gambar
-# contoh dan galeri menunjukkan bahwa label sub-cluster memang menampung
-# kerabat visual yang masuk akal.
+# Rasio jarak/threshold menegaskan tahap pertama: known mayoritas berada di
+# bawah `d/tau < 1` pada leaf, sedangkan pseudo-unknown bergeser ke kanan.
+# Porsi suara rute menunjukkan tahap kedua: makin kompak tetangga terdekatnya,
+# makin spesifik label taksonomi yang diberikan. Galeri memperlihatkan isi
+# tiap label secara visual.
 
 # %%
 display(Markdown(

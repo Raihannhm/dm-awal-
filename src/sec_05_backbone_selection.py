@@ -13,7 +13,12 @@
 # Skor komposit = rata-rata berbobot (M1 0.15, M2 0.20, M3 0.25, M4 0.10,
 # M5 0.30). Setelah backbone terpilih, dilakukan ablation PCA
 # `{tanpa, 64, 128, 256} x whiten {ya, tidak}` dan dipilih dengan rata-rata
-# (M2, ARI taksonomi, M5). Hasilnya dikunci sebagai **satu ruang fitur final**.
+# (M2, ARI taksonomi, M5). Hasilnya dikunci sebagai **satu ruang fitur final**
+# untuk keputusan leaf/OOD.
+#
+# Di akhir seksi, backbone kedua untuk **rute taksonomi** dipilih terpisah
+# dengan metrik **M6** (lihat subbagian terakhir). Semua backbone beku; tidak
+# ada fine-tuning.
 
 # %%
 from sklearn.decomposition import PCA
@@ -22,9 +27,10 @@ from sklearn.metrics import (accuracy_score, adjusted_rand_score, f1_score,
 from scipy.cluster.hierarchy import cophenet, fcluster
 from scipy.spatial.distance import pdist
 
-from hosr_utils import (
-    build_tree_structure, cosine_distance_matrix, lca_ideal_node, l2norm,
-    node_thresholds_default, predict_node, prototypes, tree_distance, tree_height,
+from hosr.features import cosine_distance_matrix, l2norm, prototypes
+from hosr.tree import (
+    build_class_hierarchy, lca_ideal_node, node_thresholds_default, predict_node,
+    tree_distance, tree_height,
 )
 
 CLASSES = sorted(train_df.class_name.unique())
@@ -92,7 +98,7 @@ def evaluate_space(Ztr, labels=LABELS, with_m5=True):
 
     # ---- M3 kualitas hierarki (pohon 60 kelas) ----
     P, cls = prototypes(Ztr, labels)
-    nodes_full, Zlink = build_tree_structure(P, cls, method="average")
+    nodes_full, Zlink = build_class_hierarchy(P, cls, method="average")
     m3_coph = float(cophenet(Zlink, pdist(P, metric="cosine"))[0])
     coarse_codes = pd.Categorical([COARSE[c] for c in cls]).codes
     cut = fcluster(Zlink, t=len(set(COARSE.values())), criterion="maxclust")
@@ -112,7 +118,7 @@ def evaluate_space(Ztr, labels=LABELS, with_m5=True):
             known, unk = f["known_classes"], f["unknown_classes"]
             kmask = np.isin(labels, known)
             Pk, cls_k = prototypes(Ztr[kmask], labels[kmask], classes=known)
-            nodes_k, _ = build_tree_structure(Pk, cls_k, method="average")
+            nodes_k, _ = build_class_hierarchy(Pk, cls_k, method="average")
             tau = node_thresholds_default(Ztr[kmask], labels[kmask], nodes_k,
                                           cls_k, q=0.95)
             root_id = max(n["node_id"] for n in nodes_k)
@@ -264,6 +270,67 @@ print(f"Ruang final: backbone={BACKBONE_FINAL}, PCA={PCA_DIM}, whiten={PCA_WHITE
       f"dimensi={Z_train.shape[1]}")
 print(f"Z_train {Z_train.shape}, Z_test {Z_test.shape}")
 
+# %% [markdown]
+# ### Backbone kedua untuk rute taksonomi (M6)
+#
+# Keputusan "spesies yang dikenal atau bukan" memakai ruang final di atas. Untuk
+# gambar yang **tidak** lolos leaf, kelompoknya ditentukan lewat **rute
+# taksonomi** (Seksi 8-9): voting 5 prototipe kelas known terdekat pada pohon
+# taksonomi biologis. Ruang fitur terbaik untuk tugas ini belum tentu sama,
+# jadi dipilih terpisah dengan metrik **M6 (leave-one-class-out)**: setiap kelas
+# bergantian dianggap unknown (kolomnya dibuang), lalu dihitung proporsi
+# gambarnya yang dirute ke nenek moyang taksonomi yang **benar** (bukan root).
+# Hanya train berlabel yang dipakai.
+
+# %%
+from hosr.taxonomy import Taxonomy
+
+TAXO = Taxonomy.from_config(TAX_CFG)
+ROUTE_K_DEFAULT, ROUTE_ALPHA_DEFAULT = 5, 0.6
+
+
+def route_loco_score(F, k=ROUTE_K_DEFAULT, alpha=ROUTE_ALPHA_DEFAULT):
+    """M6: rute leave-one-class-out pada fitur mentah L2 sebuah backbone."""
+    Fl = l2norm(F)
+    P, _ = prototypes(Fl, LABELS, classes=CLASSES)
+    S = Fl @ P.T
+    hasil = []
+    for j, c in enumerate(CLASSES):
+        rows = LABELS == c
+        known = [x for x in CLASSES if x != c]
+        nodes, _ = TAXO.route(np.delete(S[rows], j, axis=1), known, k=k, alpha=alpha)
+        benar = set(TAXO.ancestor_labels(c))
+        for nid in nodes:
+            hasil.append("root" if nid == TAXO.root_id
+                         else ("tepat" if TAXO.nodes[nid].label in benar else "salah"))
+    vc = pd.Series(hasil).value_counts(normalize=True)
+    return {"M6_rute_tepat": float(vc.get("tepat", 0)),
+            "M6_rute_salah": float(vc.get("salah", 0)),
+            "M6_rute_root": float(vc.get("root", 0))}
+
+
+_route_rows = []
+for name in BACKBONES_OK:
+    r = route_loco_score(np.load(FEAT_ROOT / name / "F_train.npy"))
+    r["backbone"] = name
+    _route_rows.append(r)
+route_bb_df = (pd.DataFrame(_route_rows)
+               .sort_values(["M6_rute_tepat", "M6_rute_salah"], ascending=[False, True])
+               .reset_index(drop=True))
+route_bb_df.to_csv(Path(CFG["TABLE_DIR"]) / "route_backbone_comparison.csv", index=False)
+ROUTE_BACKBONE = str(route_bb_df.iloc[0]["backbone"])
+CFG["ROUTE_BACKBONE"] = ROUTE_BACKBONE
+display(route_bb_df.round(4))
+
+# Ruang rute = fitur mentah L2 (tanpa PCA) + prototipe kelas.
+R_train = l2norm(np.load(FEAT_ROOT / ROUTE_BACKBONE / "F_train.npy"))
+R_test = l2norm(np.load(FEAT_ROOT / ROUTE_BACKBONE / "F_test.npy"))
+P_route, _ = prototypes(R_train, LABELS, classes=CLASSES)
+np.save(Path(CFG["ARTIFACT_DIR"]) / "route_prototypes.npy", P_route)
+save_json({"backbone": ROUTE_BACKBONE, "classes": CLASSES, "dim": int(R_train.shape[1])},
+          Path(CFG["ARTIFACT_DIR"]) / "route_space.json")
+print(f"ROUTE_BACKBONE = {ROUTE_BACKBONE}; R_train {R_train.shape}, R_test {R_test.shape}")
+
 # %%
 display(Markdown(
     f"**Temuan.** Backbone terpilih **{BACKBONE_FINAL}** dengan skor komposit "
@@ -273,5 +340,9 @@ display(Markdown(
     f"**{'tanpa PCA' if PCA_DIM is None else f'PCA {PCA_DIM} dimensi'}**"
     f"{' + whitening' if PCA_WHITEN else ''} (skor ablation {best_pca['skor_ablation']:.3f}). "
     f"Ruang fitur final berdimensi **{Z_train.shape[1]}** dikunci di `outputs/cache/Z_train.npy` "
-    f"dan `Z_test.npy`; semua tahap berikutnya memakai ruang ini."
+    f"dan `Z_test.npy` dan dipakai untuk keputusan leaf/OOD. Untuk rute taksonomi, M6 "
+    f"memilih **{ROUTE_BACKBONE}** (unknown dirute tepat "
+    f"{route_bb_df.iloc[0]['M6_rute_tepat']:.1%}, salah cabang "
+    f"{route_bb_df.iloc[0]['M6_rute_salah']:.1%}); {BACKBONE_FINAL} mendapat "
+    f"{route_bb_df.set_index('backbone').loc[BACKBONE_FINAL, 'M6_rute_tepat']:.1%}."
 ))

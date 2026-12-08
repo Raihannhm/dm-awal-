@@ -1,0 +1,18 @@
+# Lingkungan & cache Python
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Data gambar (disiapkan lokal, lihat README) & ground truth
+data/
+animals/
+
+# Notebook hasil rakit (sumber kebenaran = src/sec_*.py)
+notebook_hosr.ipynb
+
+# Cache yang bisa dibuat ulang / tidak dipakai
+outputs/cache/mpl/
+outputs/cache/cifar/
+outputs/cache/ood_synthetic/
+outputs/cache/features/_bench/

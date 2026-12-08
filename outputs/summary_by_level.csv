@@ -58,9 +58,21 @@ leaf,tiger,2
 leaf,chimpanzee,1
 leaf,cockroach,1
 leaf,seahorse,1
-root,Hewan,177
-sub_cluster,Mamalia,825
-sub_cluster,Vertebrata,360
-sub_cluster,Invertebrata,49
-sub_cluster,Burung,25
-sub_cluster,Serangga,11
+root,Hewan,133
+sub_cluster,Mamalia,484
+sub_cluster,Burung,170
+sub_cluster,Serangga,169
+sub_cluster,Ungulata,146
+sub_cluster,Vertebrata,80
+sub_cluster,Rodentia_Insektivora,74
+sub_cluster,Invertebrata Laut,57
+sub_cluster,Burung_Air,56
+sub_cluster,Karnivora,41
+sub_cluster,Burung_Lain,16
+sub_cluster,Invertebrata,7
+sub_cluster,Marsupial,6
+sub_cluster,Primata,3
+sub_cluster,Mamalia_Laut,2
+sub_cluster,Burung_Pemangsa,1
+sub_cluster,Moluska,1
+sub_cluster,Reptil,1

@@ -18,3 +18,8 @@
 - **Diselesaikan**: `_apply_cap` kini menurunkan tau anak mengikuti batas atas induk (top-down), sehingga batas atas tetap dihormati dan `parent >= child` selalu benar. `check_phase.py 5` LULUS, 0 pelanggaran.
 - Node tanpa sampel negatif (root) tidak dikenai batas atas.
 - Tabel D memakai probe OOD SINTETIS (100 noise + 100 gradien/tekstur + 100 blok warna) karena CIFAR-10 tidak tersedia; bukan benchmark OOD nyata, hanya sanity check.
+
+## Rute taksonomi
+- Unknown dari ordo yang tidak punya wakil known (bat, hare, elephant) paling spesifik hanya bisa dilabeli "Mamalia".
+- Penolakan OOD pada unknown nyata tetap 0% karena semua unknown memang hewan. Ini perilaku yang benar untuk dataset ini, tetapi aturan OOD belum diuji dengan OOD nyata (CIFAR tidak tersedia).
+- `configs/gt_unknown_taxonomy.json` belum diverifikasi ke basis data taksonomi (mis. GBIF).

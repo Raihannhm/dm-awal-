@@ -1,20 +1,25 @@
 # %% [markdown]
-# ## Seksi 6 - Hierarki Kelas (Class-Level Agglomerative Clustering)
+# ## Seksi 6 - Dua Pohon: Pohon Taksonomi (inferensi) & Pohon Clustering (analisis)
 #
-# Prototipe tiap kelas dihitung sebagai rata-rata fitur train kelas itu lalu
-# di-L2-normalisasi. Pada 60 prototipe inilah *agglomerative clustering*
-# dijalankan; jadi setiap leaf mewakili satu kelas utuh dan dendrogram bersih.
+# **Pohon taksonomi** dibangun langsung dari `configs/taxonomy.json`:
+# Hewan -> Vertebrata/Invertebrata -> kelompok (Mamalia, Burung, ...) ->
+# sub-kelompok (Karnivora, Ungulata, ...) -> spesies. Pohon inilah yang
+# menentukan **nama** setiap keluaran sub-cluster, sehingga labelnya selalu
+# benar secara biologis.
 #
-# Tiga metode linkage dibandingkan:
-# `average` (cosine), `complete` (cosine), dan `ward` (Euclidean pada vektor L2).
-# Pemenang dipilih dari gabungan **cophenetic correlation** dan **taxonomic ARI**
-# (kesesuaian potongan pohon dengan `coarse_group`). Centroid node internal =
-# rata-rata prototipe kelas anggota (bobot sama per kelas), lalu L2.
+# **Pohon clustering** tetap dibangun dari 60 prototipe kelas (agglomerative)
+# karena dipakai untuk kalibrasi threshold leaf/root (Seksi 8) dan untuk
+# analisis: apakah ruang fitur mengelompokkan hewan sesuai kekerabatan?
+# Tiga metode linkage dibandingkan: `average` (cosine), `complete` (cosine),
+# dan `ward` (Euclidean pada vektor L2), plus hierarki hibrida berbasis
+# subgroup. Centroid node internal = L2(rata-rata prototipe kelas anggota).
 
 # %%
 from scipy.cluster.hierarchy import fcluster, linkage
 
-from hosr_utils import l2norm, prototypes
+from hosr.features import l2norm, prototypes
+from hosr.taxonomy import Taxonomy
+from hosr.tree import build_class_hierarchy, set_depths
 
 space = load_json(Path(CFG["ARTIFACT_DIR"]) / "space_final.json")
 Z_train = np.load(Path(CFG["CACHE_DIR"]) / "Z_train.npy")
@@ -38,51 +43,6 @@ HYBRID_GROUPS = {
 P_class, cls_order = prototypes(Z_train, labels, classes=CLASSES)
 assert cls_order == CLASSES
 print(f"Ruang final: {Z_train.shape}, {len(CLASSES)} prototipe kelas berdimensi {P_class.shape[1]}")
-
-
-def build_class_hierarchy(class_protos, classes, method="average", linkage_matrix=None):
-    """Bangun pohon biner penuh dari prototipe kelas.
-
-    node_id 0..n-1 = leaf (urut `classes`); n..2n-2 = internal sesuai urutan
-    merge scipy. Centroid internal = L2(rata-rata prototipe seluruh anggota).
-    """
-    protos = l2norm(class_protos)
-    n = len(classes)
-    if linkage_matrix is None:
-        if method == "ward":
-            linkage_matrix = linkage(protos, method="ward", metric="euclidean")
-        else:
-            linkage_matrix = linkage(protos, method=method, metric="cosine")
-
-    nodes = []
-    for i, c in enumerate(classes):
-        nodes.append({
-            "node_id": i, "parent_id": None, "children_ids": [], "is_leaf": True,
-            "class_name": c, "depth": 0, "merge_distance": 0.0,
-            "member_classes": [c], "centroid": protos[i].copy(),
-        })
-    for k, row in enumerate(linkage_matrix):
-        nid = n + k
-        a, b = int(row[0]), int(row[1])
-        members = sorted(nodes[a]["member_classes"] + nodes[b]["member_classes"])
-        member_idx = [classes.index(c) for c in members]
-        centroid = l2norm(protos[member_idx].mean(axis=0, keepdims=True))[0]
-        nodes.append({
-            "node_id": nid, "parent_id": None, "children_ids": [a, b],
-            "is_leaf": False, "class_name": None, "depth": 0,
-            "merge_distance": float(row[2]), "member_classes": members,
-            "centroid": centroid,
-        })
-        nodes[a]["parent_id"] = nid
-        nodes[b]["parent_id"] = nid
-
-    for node in nodes:
-        depth, x = 0, node["node_id"]
-        while nodes[x]["parent_id"] is not None:
-            x = nodes[x]["parent_id"]
-            depth += 1
-        node["depth"] = depth
-    return nodes, linkage_matrix
 
 
 def build_hybrid_hierarchy(class_protos, classes, subgroup_map, hybrid_groups):
@@ -142,13 +102,7 @@ def build_hybrid_hierarchy(class_protos, classes, subgroup_map, hybrid_groups):
     present = [(g, subs) for g, subs in present if subs]
     coarse_roots = {g: _build_set(subs, sub_roots) for g, subs in present}
     _build_set([g for g, _ in present], coarse_roots)  # root (urutan taksonomi)
-
-    for node in nodes:
-        depth, x = 0, node["node_id"]
-        while nodes[x]["parent_id"] is not None:
-            x = nodes[x]["parent_id"]
-            depth += 1
-        node["depth"] = depth
+    set_depths(nodes)
     return nodes, np.asarray(zrows, dtype=float)
 
 
@@ -260,6 +214,27 @@ np.savez(Path(CFG["ARTIFACT_DIR"]) / "node_centroids.npz",
 print(f"tree.json + linkage_matrix.npy + node_centroids.npz tersimpan.")
 
 # %%
+# Pohon taksonomi (dipakai inferensi): node, tingkat, label, anggota.
+TAXO = Taxonomy.from_config(TAX_CFG)
+taxonomy_tree_json = {
+    "root_id": TAXO.root_id,
+    "out_of_domain_label": TAXO.out_label,
+    "nodes": [{
+        "node_id": n.node_id, "label": n.label, "level": n.level,
+        "parent_id": n.parent_id, "depth": n.depth,
+        "children_ids": list(n.children_ids), "member_classes": list(n.member_classes),
+    } for n in TAXO.nodes],
+}
+save_json(taxonomy_tree_json, Path(CFG["ARTIFACT_DIR"]) / "taxonomy_tree.json")
+_tax_nodes = pd.DataFrame([{"node_id": n.node_id, "tingkat": n.level, "label": n.label,
+                            "n_kelas": len(n.member_classes)}
+                           for n in TAXO.nodes if not n.is_leaf])
+print(f"taxonomy_tree.json: {len(TAXO.nodes)} node ({(~_tax_nodes.tingkat.eq('root')).sum()} "
+      f"node internal + root, {len(TAXO.leaf_of)} spesies), kedalaman {TAXO.height}.")
+display(_tax_nodes.sort_values(["tingkat", "n_kelas"], ascending=[True, False])
+        .reset_index(drop=True))
+
+# %%
 # Ringkasan struktur: kedalaman dan ukuran cluster besar.
 _summary = pd.DataFrame([{
     "kedalaman_maks": max(n["depth"] for n in tree_nodes),
@@ -274,16 +249,19 @@ display(_summary)
 # %% [markdown]
 # ### Temuan Seksi 6
 #
-# Pohon hierarki penuh 60 leaf + 59 node internal berhasil dibentuk pada ruang
-# fitur final. Linkage terbaik dipilih dari gabungan cophenetic correlation dan
-# kesesuaian taksonomi (ARI). Node internal menyimpan daftar anggota kelas dan
-# centroid, menjadi dasar pemberian nama sub-cluster dan perhitungan threshold.
+# Pohon taksonomi memberi nama yang pasti benar untuk setiap kelompok. Pohon
+# clustering dibandingkan dengan taksonomi lewat cophenetic dan ARI: kecocokan
+# yang tidak sempurna menunjukkan bahwa ruang fitur juga mengelompokkan hewan
+# menurut tampilan/latar (mis. hewan air bersama), bukan hanya kekerabatan.
+# Karena itu pohon clustering tidak lagi dipakai untuk memberi nama.
 
 # %%
 display(Markdown(
-    f"**Temuan.** Linkage terpilih **{LINKAGE_FINAL}** "
-    f"(cophenetic {lin_df.iloc[0]['cophenetic']:.3f}, ARI taksonomi {lin_df.iloc[0]['taxonomic_ARI']:.3f}). "
-    f"Pohon memiliki **{len(tree_nodes)}** node (60 leaf + 59 internal), kedalaman maksimum "
-    f"**{_summary.iloc[0]['kedalaman_maks']}**. Semua leaf mewakili tepat satu kelas, dan root memuat "
-    f"seluruh {len(tree_nodes[root_id]['member_classes'])} kelas. Artefak disimpan di `outputs/artifacts/tree.json`."
+    f"**Temuan.** Pohon taksonomi: **{len(TAXO.nodes)}** node, "
+    f"{(_tax_nodes.tingkat == 'subgroup').sum()} sub-kelompok, "
+    f"{(_tax_nodes.tingkat == 'coarse_group').sum()} kelompok, kedalaman {TAXO.height} "
+    f"(`outputs/artifacts/taxonomy_tree.json`). Pohon clustering (analisis + threshold): "
+    f"linkage **{LINKAGE_FINAL}** (cophenetic {lin_df.iloc[0]['cophenetic']:.3f}, "
+    f"ARI taksonomi {lin_df.iloc[0]['taxonomic_ARI']:.3f}), **{len(tree_nodes)}** node, "
+    f"kedalaman maksimum **{_summary.iloc[0]['kedalaman_maks']}** (`tree.json`)."
 ))

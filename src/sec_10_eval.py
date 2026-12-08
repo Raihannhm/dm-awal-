@@ -1,22 +1,30 @@
 # %% [markdown]
-# ## Seksi 10 - Evaluasi Komprehensif (Tabel A-E & C2)
+# ## Seksi 10 - Evaluasi Komprehensif (Tabel A-E, C2, C3)
 #
 # Evaluasi dipisahkan menurut sumber data dan status klaimnya:
 #
 # - **Tabel A** closed-set (5-fold grouped, val berlabel) - hasil sah.
-# - **Tabel B** anti-mislabeling (6 class-fold pseudo-unknown) - proxy.
-# - **Tabel C** kualitas scope widening + **C2** per kelas yang ditahan - proxy.
-# - **Tabel D** out-of-domain (CIFAR-10 non-hewan) - diagnostik (opsional).
-# - **Tabel E** observasi test tanpa label (bukan akurasi) + sanity probe.
+# - **Tabel B** anti-mislabeling (12 class-fold pseudo-unknown) - proxy.
+# - **Tabel C** ke mana pseudo-unknown mendarat (metode final vs pohon
+#   clustering lama), **C2** per kelas yang ditahan, **C3** seberapa spesifik
+#   label yang tepat - proxy.
+# - **Tabel D** out-of-domain (probe sintetis non-hewan) - diagnostik.
+# - **Tabel E** observasi test tanpa label (bukan akurasi) + sensitivitas.
+#
+# Penilaian pseudo-unknown memakai pohon taksonomi: **tepat** = label keluaran
+# adalah nenek moyang asli kelas itu; **salah cabang** = label kelompok lain;
+# **terlalu umum** = naik sampai Hewan; **mislabel** = dipaksa jadi spesies lain;
+# **ood** = ditolak sebagai Non-Hewan. HA dihitung pada pohon taksonomi:
+# `1 - jarak(prediksi, node ideal) / jarak maksimum`, dengan node ideal = node
+# taksonomi terdalam yang memuat kerabat known kelas tersebut.
 #
 # Semua angka berasal dari keluaran yang benar-benar dijalankan notebook ini.
 
 # %%
 from sklearn.metrics import accuracy_score, f1_score, roc_auc_score
-from hosr_utils import (
-    cosine_distance_matrix, l2norm, lca_ideal_node, prototypes,
-    tree_distance as _tree_dist, tree_height as _tree_h,
-)
+from hosr.features import cosine_distance_matrix, l2norm, prototypes
+from hosr.taxonomy import judge_unknown
+from hosr.tree import lca_ideal_node, tree_height as _tree_h
 
 SPACE_BB = RUNTIME["space"]["backbone"]
 
@@ -68,6 +76,32 @@ def _pred_margin(pack, tau, ood_idx, margin=None):
     return np.where(any_pass, P[rows, idx], ood_idx)
 
 
+TAX_DMAX = 2 * TAXO.height
+
+
+def _final_levels(pack, tau, root_k, cls_k, R_probe, Pk_r, known):
+    """Metode final pada probe: leaf & OOD dari threshold, sisanya rute taksonomi."""
+    P0 = pack["P"][:, 0]
+    leaf_ok = pack["Dp"][:, 0] <= tau[P0]
+    ood = ~leaf_ok & (pack["Dn"][:, root_k] > tau[root_k])
+    node = np.full(len(P0), TAXO.root_id)
+    share = np.full(len(P0), np.nan)
+    need = ~leaf_ok & ~ood
+    if need.any():
+        node[need], share[need] = TAXO.route(R_probe[need] @ Pk_r.T, known,
+                                             k=ROUTE_K, alpha=ROUTE_ALPHA)
+    lv, lab, tnode = [], [], []
+    for p, lk, oo, n in zip(P0, leaf_ok, ood, node):
+        if lk:
+            lv.append("leaf"); lab.append(cls_k[int(p)]); tnode.append(TAXO.leaf_of[cls_k[int(p)]])
+        elif oo:
+            lv.append("out_of_domain"); lab.append(TAXO.out_label); tnode.append("OOD")
+        else:
+            lv.append("root" if n == TAXO.root_id else "sub_cluster")
+            lab.append(TAXO.nodes[int(n)].label); tnode.append(int(n))
+    return np.array(lv), lab, tnode, share
+
+
 fold_eval = []
 pu_records = []
 kv_records = []
@@ -86,7 +120,7 @@ for f in class_folds:
                                     known, nodes_k, n_inner=3, k=K_FINAL)
     caps = _upper_bounds(Dv_neg, nodes_k)
     tau = _tau_from_Dv(Dv, nodes_k, caps)
-    bank_k = class_prototype_bank(Zk, yk, known, K_FINAL)
+    bank_k = class_prototype_bank(Zk, yk, known, K_FINAL, seed=SEED)
     leaf_ids = [n["node_id"] for n in nodes_k if n["is_leaf"]]
 
     gsel = grouped_splits[f["fold"] % len(grouped_splits)]
@@ -105,12 +139,23 @@ for f in class_folds:
 
     pred_k = _pred_margin(pack_k, tau, ood_idx)
     pred_u = _pred_margin(pack_u, tau, ood_idx)
+
+    # Metode final (rute taksonomi) pada probe yang sama.
+    Pk_r, _ = prototypes(R_train[kmask], yk, classes=known)
+    R_kprobe = R_train[gsel["val_idx"]][sel]
+    lv_k, lab_k, tn_k, sh_k = _final_levels(pack_k, tau, root_k, cls_k, R_kprobe, Pk_r, known)
+    lv_u, lab_u, tn_u, sh_u = _final_levels(pack_u, tau, root_k, cls_k, R_train[umask], Pk_r,
+                                            known)
+    ideal_tax_u = [TAXO.ideal_node(TAXO.ancestor_labels(c), known) for c in yu]
+    ha_tax_u = np.array([1.0 - TAXO.distance(t, i) / TAX_DMAX
+                         for t, i in zip(tn_u, ideal_tax_u)])
     fold_eval.append({
         "fold": f["fold"], "known": known, "unk": unk, "nodes": nodes_k,
         "cls_k": cls_k, "root": root_k, "n_leaf": n_leaf, "ood_idx": ood_idx,
         "tau": tau, "distM": distM, "d_max": d_max,
         "pack_k": pack_k, "pack_u": pack_u, "pred_k": pred_k, "pred_u": pred_u,
-        "yu": yu,
+        "yu": yu, "lv_k": lv_k, "lv_u": lv_u, "share_k": sh_k, "share_u": sh_u,
+        "ha_tax_u": ha_tax_u,
     })
     # catatan per gambar untuk visualisasi & C2
     for i in range(len(yk_probe)):
@@ -136,10 +181,18 @@ for f in class_folds:
             exact = (_purity >= 0.90 and _dominant == COARSE.get(yu[i]))
             level = "tepat" if exact else "salah_cabang"
             name = _dominant
+        _lvl_map = {"leaf": "leaf", "sub_cluster": "sub_cluster", "root": "root",
+                    "out_of_domain": "out_of_domain"}
+        new_out = judge_unknown(_lvl_map[lv_u[i]], lab_u[i], TAXO.ancestor_labels(yu[i]))
+        tn = tn_u[i]
         pu_records.append({"fold": f["fold"], "image_id": train_df[umask].image_id.values[i],
                            "true_class": yu[i], "coarse_group": COARSE.get(yu[i]),
-                           "pred": p, "level": level, "prediction": name,
-                           "d1": float(pack_u["d1"][i]), "d2": float(pack_u["d2"][i])})
+                           "level": new_out, "prediction": lab_u[i],
+                           "tingkat": (TAXO.nodes[tn].level if tn != "OOD" else "ood"),
+                           "route_share": float(sh_u[i]), "HA": float(ha_tax_u[i]),
+                           "level_lama": level, "prediction_lama": name,
+                           "d1": float(pack_u["d1"][i]), "d2": float(pack_u["d2"][i]),
+                           "tau_leaf": float(tau[int(pack_u["P"][i, 0])])})
 
 print(f"Evaluasi probe selesai untuk {len(fold_eval)} class-fold.")
 
@@ -186,44 +239,42 @@ for fe in fold_eval:
     pk, pu = fe["pred_k"], fe["pred_u"]
     ret = float(np.mean(pk == fe["pack_k"]["true_leaf"]))
     mis = float(np.mean(pu < fe["n_leaf"]))
-    ha = float(np.mean(1.0 - fe["distM"][pu, fe["pack_u"]["ideal"]] / fe["d_max"]))
+    ha_lama = float(np.mean(1.0 - fe["distM"][pu, fe["pack_u"]["ideal"]] / fe["d_max"]))
+    ha = float(np.mean(fe["ha_tax_u"]))
     dk = fe["pack_k"]["d1"]; du = fe["pack_u"]["d1"]
     y = np.r_[np.zeros(len(dk)), np.ones(len(du))]
     auc = roc_auc_score(y, np.r_[dk, du])
     tau_leaf_dist = np.quantile(du, 0.05)
     fpr = float(np.mean(dk > tau_leaf_dist))
     B_rows.append({"fold": fe["fold"], "retention": ret, "mislabeling": mis,
-                   "HA": ha, "AUROC": auc, "FPR95": fpr})
+                   "HA": ha, "HA_pohon_lama": ha_lama, "AUROC": auc, "FPR95": fpr})
 B = pd.DataFrame(B_rows)
 table_B = pd.DataFrame([{
     "metrik": m, "mean": B[m].mean(), "std": B[m].std(), "status": "proxy kelas-fold"
-} for m in ["retention", "mislabeling", "HA", "AUROC", "FPR95"]])
+} for m in ["retention", "mislabeling", "HA", "HA_pohon_lama", "AUROC", "FPR95"]])
 table_B.to_csv(Path(CFG["TABLE_DIR"]) / "table_B_anti_mislabeling.csv", index=False)
 display(table_B.round(4))
 
 # %%
-# ---------- Tabel C: empat hasil pseudo-unknown + Tabel C2 ----------
+# ---------- Tabel C: ke mana pseudo-unknown mendarat (final vs lama) ----------
 pu_df = pd.DataFrame(pu_records)
+_OUT = ["tepat", "salah_cabang", "terlalu_umum", "mislabel", "ood"]
 _counts = pu_df.level.value_counts()
+_counts_lama = pu_df.level_lama.value_counts()
 C = pd.DataFrame([{"hasil": k, "jumlah": int(_counts.get(k, 0)),
                    "proporsi": float(_counts.get(k, 0) / len(pu_df)),
-                   "status": "proxy"} for k in
-                  ["tepat", "terlalu_umum", "salah_cabang", "mislabel", "ood"]])
-_c_path = Path(CFG["TABLE_DIR"]) / "table_C_scope_widening.csv"
-_old_path = Path(CFG["TABLE_DIR"]) / "table_C_OLD.csv"
-if _c_path.exists() and not _old_path.exists():
-    _c_path.replace(_old_path)
-C.to_csv(_c_path, index=False)
+                   "proporsi_pohon_lama": float(_counts_lama.get(k, 0) / len(pu_df)),
+                   "status": "proxy"} for k in _OUT])
+C.to_csv(Path(CFG["TABLE_DIR"]) / "table_C_scope_widening.csv", index=False)
 display(C.round(4))
 
-# Perbandingan definisi "tepat" lama (memuat kerabat) vs baru (purity >= 0.9).
-if _old_path.exists():
-    _oldC = pd.read_csv(_old_path).set_index("hasil")
-    _cmpC = C.set_index("hasil")[["jumlah", "proporsi"]].join(
-        _oldC[["jumlah", "proporsi"]], lsuffix="_baru", rsuffix="_lama", how="outer")
-    _cmpC = _cmpC.reindex(["tepat", "terlalu_umum", "salah_cabang", "mislabel", "ood"])
-    print("Tabel C lama (definisi longgar) vs baru (definisi ketat):")
-    display(_cmpC.round(4))
+# C3: label yang tepat itu setingkat apa? (makin spesifik makin informatif)
+_tp = pu_df[pu_df.level == "tepat"]
+C3 = pd.DataFrame([{"tingkat": t, "proporsi_dari_semua_unknown":
+                    float((_tp.tingkat == t).sum() / len(pu_df))}
+                   for t in ["subgroup", "coarse_group", "vertebrate_status"]])
+C3.to_csv(Path(CFG["TABLE_DIR"]) / "table_C3_specificity.csv", index=False)
+display(C3.round(4))
 
 # C2: untuk tiap kelas yang ditahan, hasil modal (level, label node)
 _c2_rows = []
@@ -277,7 +328,9 @@ try:
     Z_ood = l2norm(F_ood)
     if RUNTIME["space"]["pca"]:
         Z_ood = l2norm(RUNTIME["space"]["pca_obj"].transform(Z_ood))
-    ood_pred = [predict_hierarchical(z, RUNTIME) for z in Z_ood]
+    _rm, _rtf, _rdev, _ = load_model(ROUTE_BACKBONE)
+    R_ood = l2norm(encode_paths(_rm, _rtf, _rdev, [str(p) for p in _paths], batch_size=32))
+    ood_pred = predict_batch(Z_ood, R_ood, RUNTIME)
     _d_rows = pd.DataFrame({
         "jenis": _kinds,
         "level": [o["level"] for o in ood_pred],
@@ -321,26 +374,16 @@ else:
     sanity = np.nan
 E_rows.append({"aspek": "sanity_probe_leaf_fraction", "nilai": sanity, "proporsi": np.nan})
 
-# sensitivitas s_leaf / s_int +/- 10-20%
-Ptest, Dptest, _ = _path_matrices(Z_test, RUNTIME["nodes"])
-oodt = len(RUNTIME["nodes"])
-leafmask_t = np.array([n["is_leaf"] for n in RUNTIME["nodes"]])
+# sensitivitas: skala threshold leaf (+/- 20%) x alpha rute
 sens_rows = []
 for fl in [0.8, 0.9, 1.0, 1.1, 1.2]:
-    for fi in [0.8, 0.9, 1.0, 1.1, 1.2]:
-        tau_v = {k: v for k, v in RUNTIME["tau"].items()}
-        arr = np.array([tau_v[n["node_id"]] for n in RUNTIME["nodes"]])
-        arr[leafmask_t] *= fl; arr[~leafmask_t] *= fi
-        tau_arr = _monotonic(arr.copy(), RUNTIME["nodes"])
-        pr = _predict_from_path(Ptest, Dptest, tau_arr, oodt)
-        n_leaf_t = int(leafmask_t.sum())
-        lv_leaf = float(np.mean(pr < n_leaf_t))
-        lv_root = float(np.mean(pr == RUNTIME["root_id"]))
-        lv_ood = float(np.mean(pr == oodt))
-        lv_sub = 1 - lv_leaf - lv_root - lv_ood
-        sens_rows.append({"s_leaf_factor": fl, "s_int_factor": fi,
-                          "leaf": lv_leaf, "sub_cluster": lv_sub,
-                          "root": lv_root, "out_of_domain": lv_ood})
+    for al in [0.5, 0.6, 0.7, 0.8, 0.9]:
+        _lv_s = pd.Series([o["level"] for o in predict_batch(Z_test, R_test, RUNTIME,
+                                                             s_leaf=fl, alpha=al)])
+        _vc = _lv_s.value_counts(normalize=True)
+        sens_rows.append({"s_leaf_factor": fl, "alpha": al,
+                          **{k: float(_vc.get(k, 0)) for k in
+                             ["leaf", "sub_cluster", "root", "out_of_domain"]}})
 E_sens = pd.DataFrame(sens_rows)
 E_sens.to_csv(Path(CFG["TABLE_DIR"]) / "table_E_sensitivity.csv", index=False)
 E_rows.append({"aspek": "sensitivitas_leaf_min", "nilai": float(E_sens.leaf.min()), "proporsi": np.nan})
@@ -357,23 +400,22 @@ display(test_pred_df[test_pred_df.level == "sub_cluster"].prediction.value_count
 # %% [markdown]
 # ### Temuan Seksi 10
 #
-# Tabel A memberi gambaran closed-set yang kuat. Tabel B/C menunjukkan bahwa
-# sebagian besar pseudo-unknown tidak dipaksa menjadi leaf: mereka naik ke
-# sub-cluster atau root, dengan sebagian kecil jatuh ke leaf (mislabeling).
-# Tabel C2 memperlihatkan pola per kelas yang ditahan, misalnya kelas yang
-# mirip known akan lebih sering mendarat di kelompok yang sama. Tabel E adalah
-# observasi test tanpa klaim akurasi, termasuk sensitivitas terhadap skala
-# threshold.
+# Tabel A memberi gambaran closed-set. Tabel B/C menunjukkan bahwa sebagian
+# besar pseudo-unknown tidak dipaksa menjadi leaf, dan dengan rute taksonomi
+# jauh lebih banyak yang mendarat di kelompok yang benar dibanding pohon
+# clustering lama. Tabel C3 memperlihatkan seberapa spesifik label yang tepat.
+# Tabel E adalah observasi test tanpa klaim akurasi.
 
 # %%
 display(Markdown(
     f"**Temuan.** Closed-set accuracy **{np.mean(accs):.3f}** / macro-F1 **{np.mean(f1s):.3f}** "
-    f"(5-fold grouped). Pada pseudo-unknown: retention **{B.retention.mean():.3f}**, "
+    f"(5-fold grouped). Pseudo-unknown: retention known **{B.retention.mean():.3f}**, "
     f"mislabeling **{B.mislabeling.mean():.3f}**, AUROC **{B.AUROC.mean():.3f}**, "
-    f"FPR95 **{B.FPR95.mean():.3f}**, HA **{B.HA.mean():.3f}**. Hasil landing: "
-    f"tepat {_counts.get('tepat',0)/len(pu_df):.1%}, terlalu umum {_counts.get('terlalu_umum',0)/len(pu_df):.1%}, "
-    f"salah cabang {_counts.get('salah_cabang',0)/len(pu_df):.1%}, mislabel {_counts.get('mislabel',0)/len(pu_df):.1%}, "
-    f"ood {_counts.get('ood',0)/len(pu_df):.1%}. Observasi test: "
-    + ", ".join(f"{k} {test_lv.get(k,0)}" for k in ['leaf','sub_cluster','root','out_of_domain'])
+    f"FPR95 **{B.FPR95.mean():.3f}**, HA taksonomi **{B.HA.mean():.3f}**. Mendarat: "
+    + ", ".join(f"{k.replace('_', ' ')} {_counts.get(k, 0) / len(pu_df):.1%} "
+                f"(lama {_counts_lama.get(k, 0) / len(pu_df):.1%})" for k in _OUT)
+    + f". Tepat sampai sub-kelompok: {C3.iloc[0].proporsi_dari_semua_unknown:.1%}. "
+    f"Observasi test: " + ", ".join(f"{k} {test_lv.get(k, 0)}"
+                                    for k in ['leaf', 'sub_cluster', 'root', 'out_of_domain'])
     + f"; sanity probe leaf {sanity:.1%}."
 ))

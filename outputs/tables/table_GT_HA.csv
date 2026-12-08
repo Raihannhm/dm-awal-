@@ -1,4 +1,4 @@
 sumber,HA
-GT sebenarnya (test berlabel MD5),0.9202514564065432
-proxy class-fold (pseudo-unknown),0.8394710173209509
-selisih (GT - proxy),0.08078043908559229
+GT sebenarnya (test berlabel MD5),0.8939250567751703
+proxy class-fold (pseudo-unknown),0.8520685677123175
+selisih (GT - proxy),0.041856489062852775

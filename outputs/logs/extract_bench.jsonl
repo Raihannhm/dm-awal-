@@ -1,7 +1,0 @@
-{"backbone": "resnet50", "n": 16, "detik": 0.8262288570404053, "ms_per_gambar": 51.63930356502533, "dim": 2048}
-{"backbone": "bioclip", "n": 32, "detik": 3.3805696964263916, "ms_per_gambar": 105.64280301332474, "dim": 512}
-{"backbone": "bioclip2", "n": 32, "detik": 12.35767650604248, "ms_per_gambar": 386.1773908138275, "dim": 768}
-{"backbone": "efficientnet_b0", "n": 8, "detik": 0.37463927268981934, "ms_per_gambar": 46.82990908622742, "dim": 1280}
-{"backbone": "clip_vitb16", "n": 8, "detik": 0.9094183444976807, "ms_per_gambar": 113.67729306221008, "dim": 768}
-{"backbone": "dinov2_vits14", "n": 8, "detik": 2.178830146789551, "ms_per_gambar": 272.35376834869385, "dim": 384}
-{"backbone": "dinov2_vitb14", "n": 8, "detik": 5.678574085235596, "ms_per_gambar": 709.8217606544495, "dim": 768}

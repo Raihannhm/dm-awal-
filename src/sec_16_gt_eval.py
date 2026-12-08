@@ -10,10 +10,10 @@
 # apa pun. Angka di sini adalah evaluasi sebenarnya pada test berlabel GT.
 
 # %%
-import hashlib
 from collections import Counter
 
-from hosr_utils import tree_distance, tree_height
+from hosr.data import md5_file
+from hosr.taxonomy import OUTCOMES, judge_unknown, specificity, unknown_true_labels
 
 GT_UNKNOWN = [
     "badger", "bat", "bear", "bee", "beetle", "boar", "butterfly", "caterpillar",
@@ -22,14 +22,6 @@ GT_UNKNOWN = [
     "seal", "sparrow", "squirrel", "starfish", "swan", "turkey",
 ]
 assert len(GT_UNKNOWN) == 30
-
-
-def _md5_file(p):
-    h = hashlib.md5()
-    with open(p, "rb") as f:
-        for chunk in iter(lambda: f.read(1 << 20), b""):
-            h.update(chunk)
-    return h.hexdigest()
 
 
 # %% [markdown]
@@ -47,13 +39,13 @@ for _d in sorted(_gt_root.iterdir()):
         continue
     for _p in sorted(_d.iterdir()):
         if _p.is_file():
-            _md5_to_class.setdefault(_md5_file(_p), _d.name)
+            _md5_to_class.setdefault(md5_file(_p), _d.name)
             _gt_counts[_d.name] += 1
 
 _train_md5 = set(train_df["md5"].astype(str))
 _map_rows = []
 for _i, _r in test_df.iterrows():
-    _m = _md5_file(_r["path"])
+    _m = md5_file(_r["path"])
     if _m in _train_md5:
         continue                       # anti-kebocoran: abaikan yang ada di train
     _map_rows.append({"image_id": _r["image_id"], "md5": _m,
@@ -97,11 +89,24 @@ print("Kelas known terburuk (leaf accuracy):")
 display(_kk.head(8).round(4))
 
 # %% [markdown]
-# ### 3. Unknown (30 kelas): mendarat di level mana?
-# Empat level: `leaf` (mislabel), `sub_cluster`, `root`, `out_of_domain`.
+# ### 3. Unknown (30 kelas): mendarat di level mana, dan apakah labelnya benar?
+# Taksonomi 30 kelas unknown ada di `configs/gt_unknown_taxonomy.json` (hanya
+# dibaca seksi ini). Penilaian memakai aturan yang sama dengan Seksi 10:
+# `tepat` = label kelompok yang diberikan memang nenek moyang kelas itu.
 
 # %%
+GT_TAX = load_json(Path(CFG["CONFIG_DIR"]) / "gt_unknown_taxonomy.json")["classes"]
+assert set(GT_TAX) == set(GT_UNKNOWN)
+_vs = TAX_CFG["label_vertebrate_status"]
+GT_TRUE_LABELS = {c: unknown_true_labels(e, _vs) for c, e in GT_TAX.items()}
+
 unk_eval = gt_eval[gt_eval.true_class.isin(GT_UNKNOWN)].copy()
+unk_eval["hasil"] = [judge_unknown(lv, p, GT_TRUE_LABELS[c]) for lv, p, c in
+                     zip(unk_eval.level, unk_eval.prediction, unk_eval.true_class)]
+unk_eval["tingkat"] = [specificity(TAXO.nodes[TAXO.node_of_label[p]].level)
+                       if h == "tepat" else "-"
+                       for h, p in zip(unk_eval.hasil, unk_eval.prediction)]
+
 LEV = ["leaf", "sub_cluster", "root", "out_of_domain"]
 _unk_lv = unk_eval.level.value_counts()
 table_gt_unknown = pd.DataFrame([
@@ -110,95 +115,61 @@ table_gt_unknown = pd.DataFrame([
 table_gt_unknown.to_csv(Path(CFG["TABLE_DIR"]) / "table_GT_unknown.csv", index=False)
 display(table_gt_unknown.round(4))
 
+_spec = (unk_eval[unk_eval.hasil == "tepat"].tingkat.value_counts() / len(unk_eval))
+table_gt_specificity = _spec.rename_axis("tingkat").reset_index(name="proporsi_dari_semua_unknown")
+table_gt_specificity.to_csv(Path(CFG["TABLE_DIR"]) / "table_GT_specificity.csv", index=False)
+display(table_gt_specificity.round(4))
+
 _per = []
 for c, sub in unk_eval.groupby("true_class"):
-    vc = sub.level.value_counts()
-    modal_level = vc.index[0]
-    modal_pred = sub[sub.level == modal_level].prediction.value_counts()
+    modal_pred = sub.prediction.value_counts()
     _per.append({
-        "true_class": c, "n": len(sub),
-        "pct_leaf": float((sub.level == "leaf").mean()),
-        "pct_sub_cluster": float((sub.level == "sub_cluster").mean()),
-        "pct_root": float((sub.level == "root").mean()),
-        "pct_ood": float((sub.level == "out_of_domain").mean()),
-        "modal_level": modal_level,
-        "modal_prediction": modal_pred.index[0] if len(modal_pred) else "-",
+        "true_class": c, "n": len(sub), "label_benar": " / ".join(GT_TRUE_LABELS[c]),
+        "pct_tepat": float((sub.hasil == "tepat").mean()),
+        "pct_salah_cabang": float((sub.hasil == "salah_cabang").mean()),
+        "pct_root": float((sub.hasil == "terlalu_umum").mean()),
+        "pct_mislabel": float((sub.hasil == "mislabel").mean()),
+        "pct_ood": float((sub.hasil == "ood").mean()),
+        "prediksi_terbanyak": modal_pred.index[0],
     })
-table_gt_unknown_per_class = pd.DataFrame(_per).sort_values(
-    ["pct_leaf", "pct_ood"], ascending=[False, False])
+table_gt_unknown_per_class = pd.DataFrame(_per).sort_values("pct_tepat")
 table_gt_unknown_per_class.to_csv(
     Path(CFG["TABLE_DIR"]) / "table_GT_unknown_per_class.csv", index=False)
 display(table_gt_unknown_per_class.round(3))
 
 # %% [markdown]
-# ### 4. Node ideal unknown (dipetakan manual ke subgroup/coarse_group)
-# Disimpan di `configs/gt_ideal_map.json` dan hanya dibaca seksi ini.
+# ### 4. Pipeline lama (pohon clustering) vs baru (rute taksonomi) pada GT
+# Prediksi pipeline lama dibekukan di
+# `outputs/baseline/results_test_clustering_tree.csv` (hasil `main` sebelum
+# rute taksonomi). Keduanya dinilai dengan aturan yang sama.
 
 # %%
-_IDEAL = {
-    "sparrow": ("Burung_Lain", "Burung", "Burung"),
-    "hummingbird": ("Burung_Lain", "Burung", "Burung"),
-    "penguin": ("Burung_Air", "Burung", "Burung"),
-    "swan": ("Burung_Air", "Burung", "Burung"),
-    "duck": ("Burung_Air", "Burung", "Burung"),
-    "turkey": ("Burung_Lain", "Burung", "Burung"),
-    "bee": ("Serangga", "Serangga", "Serangga"),
-    "beetle": ("Serangga", "Serangga", "Serangga"),
-    "butterfly": ("Serangga", "Serangga", "Serangga"),
-    "caterpillar": ("Serangga", "Serangga", "Serangga"),
-    "ladybugs": ("Serangga", "Serangga", "Serangga"),
-    "crab": ("Krustasea", "Invertebrata", "Invertebrata"),
-    "starfish": ("Invertebrata", "Invertebrata", "Invertebrata"),
-    "seal": ("Mamalia_Laut", "Mamalia", "Mamalia"),
-    "horse": ("Ungulata", "Mamalia", "Mamalia"),
-    "donkey": ("Ungulata", "Mamalia", "Mamalia"),
-    "cow": ("Ungulata", "Mamalia", "Mamalia"),
-    "deer": ("Ungulata", "Mamalia", "Mamalia"),
-    "reindeer": ("Ungulata", "Mamalia", "Mamalia"),
-    "boar": ("Ungulata", "Mamalia", "Mamalia"),
-    "fox": ("Karnivora", "Mamalia", "Mamalia"),
-    "badger": ("Karnivora", "Mamalia", "Mamalia"),
-    "hyena": ("Karnivora", "Mamalia", "Mamalia"),
-    "raccoon": ("Karnivora", "Mamalia", "Mamalia"),
-    "bear": ("Karnivora", "Mamalia", "Mamalia"),
-    "squirrel": ("Rodentia_Insektivora", "Mamalia", "Mamalia"),
-    "hare": ("Rodentia_Insektivora", "Mamalia", "Mamalia"),
-    "bat": ("Mamalia_Laut", "Mamalia", "Mamalia"),
-    "possum": ("Marsupial", "Mamalia", "Mamalia"),
-    "elephant": ("Ungulata", "Mamalia", "Mamalia"),
-}
-assert set(_IDEAL) == set(GT_UNKNOWN)
-save_json({c: {"subgroup": v[0], "coarse": v[1], "label": v[2]}
-           for c, v in _IDEAL.items()},
-          Path(CFG["CONFIG_DIR"]) / "gt_ideal_map.json")
-
-# Peta label -> node aktif terbesar dengan label itu.
-_nodes_by_id = {int(n["node_id"]): n for n in RUNTIME["nodes"]}
-_lab_to_nid = {}
-for _nid in RUNTIME["active_ids"]:
-    _lab = RUNTIME["label_map"].get(int(_nid))
-    if _lab is None:
-        continue
-    _size = len(_nodes_by_id[int(_nid)]["member_classes"])
-    if _lab not in _lab_to_nid or _size > _lab_to_nid[_lab][1]:
-        _lab_to_nid[_lab] = (int(_nid), _size)
-print("Node ideal per label:", {k: v[0] for k, v in _lab_to_nid.items()})
+_base_path = ROOT / "outputs" / "baseline" / "results_test_clustering_tree.csv"
+_rows = [("rute taksonomi (baru)", unk_eval)]
+if _base_path.exists():
+    _old = pd.read_csv(_base_path)[["image_id", "prediction", "level"]]
+    _old_eval = unk_eval[["image_id", "true_class"]].merge(_old, on="image_id")
+    _old_eval["hasil"] = [judge_unknown(lv, p, GT_TRUE_LABELS[c]) for lv, p, c in
+                          zip(_old_eval.level, _old_eval.prediction, _old_eval.true_class)]
+    _rows.insert(0, ("pohon clustering (lama)", _old_eval))
+table_gt_old_vs_new = pd.DataFrame([
+    {"pipeline": name, **{h: float((df.hasil == h).mean()) for h in OUTCOMES}}
+    for name, df in _rows])
+table_gt_old_vs_new.to_csv(Path(CFG["TABLE_DIR"]) / "table_GT_old_vs_new.csv", index=False)
+display(table_gt_old_vs_new.round(4))
 
 # %% [markdown]
-# ### 5. HA sebenarnya vs HA proxy class-fold
+# ### 5. HA sebenarnya vs HA proxy class-fold (pohon taksonomi)
+# Node ideal = node taksonomi terdalam yang benar dan memuat minimal satu kelas
+# known. HA = 1 - jarak(pohon taksonomi) / jarak maksimum.
 
 # %%
-_nodes_list = RUNTIME["nodes"]
-_root = RUNTIME["root_id"]
-_dmax = 2 * tree_height(_nodes_list) + 1
-_ideal_nid = {c: _lab_to_nid[_IDEAL[c][2]][0]
-              for c in GT_UNKNOWN if _IDEAL[c][2] in _lab_to_nid}
-unk_ha = unk_eval[unk_eval.true_class.isin(_ideal_nid)].copy()
-unk_ha["ideal_nid"] = unk_ha.true_class.map(_ideal_nid)
-unk_ha["ha"] = [
-    1.0 - tree_distance(_nodes_list, int(p), int(i), _root) / _dmax
-    for p, i in zip(unk_ha.node_id, unk_ha.ideal_nid)]
-ha_actual = float(unk_ha.ha.mean())
+_known_cls = list(TAX_CFG["classes"])
+_ideal_nid = {c: TAXO.ideal_node(GT_TRUE_LABELS[c], _known_cls) for c in GT_UNKNOWN}
+_pred_node = [("OOD" if int(n) < 0 else int(n)) for n in unk_eval.node_id]
+unk_eval["ha"] = [1.0 - TAXO.distance(p, _ideal_nid[c]) / (2 * TAXO.height)
+                  for p, c in zip(_pred_node, unk_eval.true_class)]
+ha_actual = float(unk_eval.ha.mean())
 _proxy = pd.read_csv(Path(CFG["TABLE_DIR"]) / "table_B_anti_mislabeling.csv")
 ha_proxy = float(_proxy.loc[_proxy.metrik == "HA", "mean"].iloc[0])
 table_gt_ha = pd.DataFrame([
@@ -235,22 +206,15 @@ fig.savefig(Path(CFG["FIG_DIR"]) / "gt_level_heatmap.png", bbox_inches="tight")
 plt.show()
 
 # %% [markdown]
-# ### 7. Perbandingan dengan baseline lama + apa yang gagal
+# ### 7. Apa yang gagal
 
 # %%
-_old_path = Path(CFG["TABLE_DIR"]) / "table_baseline_OLD.csv"
-_new_path = Path(CFG["TABLE_DIR"]) / "table_main_metrics.csv"
-if _old_path.exists() and _new_path.exists():
-    _old = pd.read_csv(_old_path)[["metrik", "nilai"]].rename(columns={"nilai": "lama"})
-    _new = pd.read_csv(_new_path)[["metrik", "nilai"]].rename(columns={"nilai": "baru"})
-    _cmp = _old.merge(_new, on="metrik", how="outer")
-    _cmp["selisih"] = _cmp["baru"] - _cmp["lama"]
-    _cmp.to_csv(Path(CFG["TABLE_DIR"]) / "table_baseline_vs_new.csv", index=False)
-    display(_cmp.round(4))
-
 _fail = []
 _ood_rate = float((unk_eval.level == "out_of_domain").mean())
 _mis_rate = float((unk_eval.level == "leaf").mean())
+_salah_rate = float((unk_eval.hasil == "salah_cabang").mean())
+if _salah_rate > 0.10:
+    _fail.append(f"Salah cabang unknown {_salah_rate:.1%} (>10%): label kelompok keliru.")
 if _ood_rate < 0.05:
     _fail.append(f"Penolakan OOD pada unknown nyata sangat rendah "
                  f"({_ood_rate:.1%}); hampir semua unknown dipetakan ke node hewan.")
@@ -275,11 +239,12 @@ _gt_summary = (
     f"**Temuan GT.** Terpetakan **{_mapped}/{len(test_df)}** gambar test via MD5. "
     f"Known: leaf accuracy **{known_leaf_acc:.1%}**, leaf retention **{known_leaf_ret:.1%}** "
     f"(akurasi kondisional di leaf {known_leaf_cond_acc:.1%}). "
-    f"Unknown: leaf (mislabel) **{_mis_rate:.1%}**, root **{(unk_eval.level=='root').mean():.1%}**, "
+    f"Unknown: tepat **{(unk_eval.hasil=='tepat').mean():.1%}**, salah cabang **{_salah_rate:.1%}**, "
+    f"leaf (mislabel) **{_mis_rate:.1%}**, root **{(unk_eval.level=='root').mean():.1%}**, "
     f"out-of-domain **{_ood_rate:.1%}**. HA sebenarnya **{ha_actual:.3f}** vs proxy "
     f"**{ha_proxy:.3f}** (selisih {ha_actual - ha_proxy:+.3f}). "
     f"Rincian: `table_GT_known.csv`, `table_GT_unknown_per_class.csv`, "
-    f"`table_GT_HA.csv`, `gt_level_heatmap.png`.")
+    f"`table_GT_old_vs_new.csv`, `table_GT_HA.csv`, `gt_level_heatmap.png`.")
 display(Markdown(_gt_summary))
 
 # Tambahkan bagian GT ke laporan akhir (tanpa tuning ulang).
@@ -291,7 +256,11 @@ with open(Path(CFG["OUT_DIR"]) / "FINAL_REPORT.md", "a", encoding="utf-8") as _f
              f"{known_leaf_cond_acc:.4f}.\n")
     _f.write(f"  Selisih dengan closed-set ({np.mean(accs):.4f}) berasal dari "
              f"~{(1 - known_leaf_ret):.1%} known yang sengaja dinaikkan ke "
-             f"sub-cluster (scope widening), bukan salah klasifikasi.\n")
+             f"kelompok taksonomi (scope widening), bukan salah klasifikasi.\n")
+    for _r in table_gt_old_vs_new.itertuples():
+        _f.write(f"- Unknown, {_r.pipeline}: tepat {_r.tepat:.4f}, salah cabang "
+                 f"{_r.salah_cabang:.4f}, root {_r.terlalu_umum:.4f}, mislabel "
+                 f"{_r.mislabel:.4f}, OOD {_r.ood:.4f}.\n")
     _f.write(f"- Unknown: mislabel (leaf) {_mis_rate:.4f}, root "
              f"{(unk_eval.level=='root').mean():.4f}, OOD {_ood_rate:.4f}.\n")
     _f.write(f"- HA sebenarnya {ha_actual:.4f} vs proxy {ha_proxy:.4f} "

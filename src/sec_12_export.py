@@ -14,9 +14,11 @@ def export_results(pred_records, df_ref, tag=""):
     """Tulis results_test.csv + summary_by_level.csv dari daftar dict prediksi."""
     out = pd.DataFrame(pred_records)
     out.insert(0, "image_id", df_ref.image_id.values)
-    out["path"] = out["path"].apply(lambda p: " -> ".join(map(str, p)))
+    _tax = RUNTIME["taxonomy"]
+    out["path"] = out["path"].apply(
+        lambda p: " -> ".join(_tax.nodes[int(n)].label for n in p) if len(p) else _tax.out_label)
     cols = ["image_id", "prediction", "level", "node_id", "distance", "threshold",
-            "nearest_leaf", "nearest_leaf_distance", "path"]
+            "nearest_leaf", "nearest_leaf_distance", "route_share", "path"]
     out = out[cols]
     out.to_csv(OUT_DIR / "results_test.csv", index=False)
     summ = (out.groupby(["level", "prediction"]).size()
@@ -37,52 +39,48 @@ display(pd.read_csv(OUT_DIR / "summary_by_level.csv").head(12))
 # config.json: konfigurasi + versi library + artefak final.
 import sklearn, scipy
 config_out = {
-    "project": "Hierarchical Open-Set Recognition (scope widening)",
+    "project": "Hierarchical Open-Set Recognition (rute taksonomi)",
     "seed": SEED,
     "dataset": {"data_dir": CFG["DATA_DIR"], "n_train": int(len(train_df)),
                 "n_test": int(len(test_df)), "n_classes": len(CLASSES)},
     "backbone_final": RUNTIME["space"]["backbone"],
     "pca_final": {"dim": RUNTIME["space"]["dim"], "whiten": RUNTIME["space"]["whiten"],
                   "dim_out": int(Z_train.shape[1])},
-    "linkage": LINKAGE_FINAL,
+    "linkage_pohon_clustering": LINKAGE_FINAL,
     "threshold": RUNTIME["threshold_meta"],
-    "out_of_domain_label": RUNTIME["out_label"],
-    "n_active_nodes": len(RUNTIME["active_ids"]),
+    "route": {"backbone": RUNTIME["route_space"]["backbone"], "k": RUNTIME["route_k"],
+              "alpha": RUNTIME["route_alpha"]},
+    "out_of_domain_label": RUNTIME["taxonomy"].out_label,
+    "n_taxonomy_nodes": len(RUNTIME["taxonomy"].nodes),
     "libs": {"numpy": np.__version__, "pandas": pd.__version__,
              "scipy": scipy.__version__, "sklearn": sklearn.__version__,
              "torch": getattr(__import__("torch"), "__version__", "?")},
-    "artifacts": ["space_final.joblib", "class_prototypes.npy", "tree.json",
-                  "node_thresholds.json", "linkage_matrix.npy", "hierarchy_labels.json"],
+    "artifacts": ["space_final.joblib", "class_prototypes.npy", "class_prototype_bank.npy",
+                  "tree.json", "node_thresholds.json", "taxonomy_tree.json",
+                  "route_prototypes.npy", "route_space.json"],
+    "configs": ["configs/taxonomy.json"],
 }
 save_json(config_out, OUT_DIR / "config.json")
-
-# Salin artefak penting (termasuk label yang mungkin sudah diedit pengguna).
-import shutil
-for name in ["space_final.joblib", "class_prototypes.npy", "tree.json",
-             "node_thresholds.json", "linkage_matrix.npy"]:
-    src = (Path(CFG["ARTIFACT_DIR"]) / name).resolve()
-    dst = (OUT_DIR / "artifacts" / name).resolve()
-    if src.exists() and src != dst:
-        shutil.copy2(src, dst)
-_lab_src = (Path(CFG["CONFIG_DIR"]) / "hierarchy_labels.json").resolve()
-_lab_dst = (OUT_DIR / "artifacts" / "hierarchy_labels.json").resolve()
-if _lab_src.exists() and _lab_src != _lab_dst:
-    shutil.copy2(_lab_src, _lab_dst)
-print("config.json + salinan artefak tersimpan di outputs/.")
+_missing_art = [a for a in config_out["artifacts"] if not (OUT_DIR / "artifacts" / a).exists()]
+assert not _missing_art, f"artefak inferensi hilang: {_missing_art}"
+print("config.json tersimpan; semua artefak inferensi ada di outputs/artifacts/.")
 
 # %% [markdown]
 # ### Temuan Seksi 12
 #
 # Semua keluaran siap pakai: `results_test.csv` dengan kolom wajib lengkap,
 # ringkasan per level, dan `config.json` yang mencatat seluruh keputusan
-# (backbone, PCA, linkage, threshold, versi library). Artefak inferensi disalin
-# ke `outputs/artifacts/` sehingga `predict_image` dapat dipakai ulang.
+# (backbone leaf, backbone rute, threshold, parameter rute, versi library).
+# Artefak inferensi ada di `outputs/artifacts/` sehingga `predict_image` dapat
+# dipakai ulang.
 
 # %%
 display(Markdown(
     f"**Temuan.** `results_test.csv` berisi **{len(test_results_df)}** gambar test dengan "
     f"kolom {', '.join(test_results_df.columns)}. Distribusi level: "
     + ", ".join(f"{k}={v}" for k, v in test_results_df.level.value_counts().items())
-    + f". Konfigurasi final (backbone `{config_out['backbone_final']}`, linkage `{LINKAGE_FINAL}`, "
-    f"formula threshold `{RUNTIME['threshold_meta']['formula']}`) tersimpan di `outputs/config.json`."
+    + f". Konfigurasi final (backbone leaf `{config_out['backbone_final']}`, rute "
+    f"`{config_out['route']['backbone']}` k={config_out['route']['k']} "
+    f"alpha={config_out['route']['alpha']}, formula threshold "
+    f"`{RUNTIME['threshold_meta']['formula']}`) tersimpan di `outputs/config.json`."
 ))

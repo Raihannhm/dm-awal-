@@ -1,22 +1,21 @@
 # %% [markdown]
-# ## Seksi 7 - Penamaan Sub-Cluster (Draft Otomatis dari Taksonomi)
+# ## Seksi 7 - Analisis: Penamaan Otomatis Pohon Clustering (Baseline Lama)
 #
-# Karena pengerjaan berjalan otonom, nama sub-cluster diisi otomatis sebagai
-# **draft** dari taksonomi, lalu pengguna bisa mengedit
-# `configs/hierarchy_labels.json` dan menjalankan ulang seksi ini.
+# > **Status:** seksi ini **tidak lagi dipakai untuk inferensi**. Nama keluaran
+# > sekarang diambil dari pohon taksonomi (Seksi 6, rute di Seksi 8-9). Seksi
+# > ini dipertahankan sebagai baseline dan untuk menunjukkan **mengapa** cara
+# > lama menghasilkan nama yang keliru.
 #
-# Algoritma `auto_label_nodes`:
-# 1. Untuk tiap node internal, cari tingkat taksonomi **paling spesifik dulu**
-#    (`coarse_group` -> `class` -> `vertebrate_status`) yang mayoritasnya
-#    (>= 0.90) satu nilai; label = nama Indonesia nilai tersebut.
-# 2. Node **aktif** jika `n_anggota >= 3`, punya label, dan labelnya berbeda
-#    dari parent (rantai label sama: hanya yang paling atas aktif), atau node
-#    adalah root.
-# 3. Root selalu aktif berlabel **Hewan**; label di luar domain **Non-Hewan**.
-# 4. Node tanpa label (purity rendah) tidak aktif sehingga scope widening
-#    melompatinya.
+# Cara lama (`auto_label_nodes`) memberi nama tiap node pohon clustering:
+# 1. Cari tingkat taksonomi paling spesifik (`coarse_group` -> `class` ->
+#    `vertebrate_status`) yang mayoritasnya >= 0.90 satu nilai.
+# 2. Node aktif jika `n_anggota >= 3`, punya label, dan labelnya berbeda dari
+#    parent; root selalu aktif berlabel **Hewan**.
 #
-# Penamaan **tidak** memengaruhi threshold dan tidak memakai label test.
+# Kelemahannya: aturan "mayoritas >= 0.90" membiarkan node campuran tetap diberi
+# nama. Contoh: node berisi 46 vertebrata + 3 invertebrata (jellyfish, octopus,
+# squid) tetap dinamai **Vertebrata**, sehingga bintang laut ikut dilabeli
+# Vertebrata. Sub-kelompok (Karnivora, Ungulata, ...) juga tidak pernah dipakai.
 
 # %%
 tree = load_json(Path(CFG["ARTIFACT_DIR"]) / "tree.json")
@@ -224,23 +223,41 @@ _diag["anggota"] = _diag["anggota"].str.slice(0, 70)
 print("Node aktif paling 'campur' (purity terendah):")
 display(_diag.sort_values("purity").head(6).reset_index(drop=True))
 
+# %%
+# Konsistensi label node aktif terhadap taksonomi: berapa persen anggota node
+# yang benar-benar keturunan label yang ditempel? (100% = label benar untuk
+# semua anggotanya.)
+_cons = []
+for r in lab_nodes:
+    if not r["active"] or r["label"] in (None, "Hewan"):
+        continue
+    _ok = [r["label"] in TAXO.ancestor_labels(c) for c in r["member_classes"]]
+    _bad = [c for c, ok in zip(r["member_classes"], _ok) if not ok]
+    _cons.append({"node_id": r["node_id"], "label": r["label"], "n_anggota": r["n_anggota"],
+                  "konsistensi": float(np.mean(_ok)), "anggota_salah_label": ", ".join(_bad)})
+label_consistency_df = pd.DataFrame(_cons).sort_values("konsistensi").reset_index(drop=True)
+label_consistency_df.to_csv(Path(CFG["TABLE_DIR"]) / "clustering_label_consistency.csv",
+                            index=False)
+print("Node aktif pohon clustering dan konsistensi labelnya terhadap taksonomi:")
+display(label_consistency_df.round(3))
+
 # %% [markdown]
 # ### Temuan Seksi 7
 #
-# Setiap node internal memperoleh draft nama. Node yang anggotanya didominasi
-# satu `coarse_group` mendapat nama kelompok (mis. Burung/Serangga), sedangkan
-# node campuran yang belum mencapai purity 0.90 diberi label pada tingkat
-# Linnaean atau status vertebrata. Hanya node yang makna-nya cukup jelas yang
-# ditandai `active`, sehingga output scope widening tidak memaksa pengguna
-# membaca node perantara yang tidak informatif.
+# Penamaan otomatis hanya menghasilkan sedikit node aktif dengan label kasar
+# (Mamalia, Burung, Vertebrata, ...), tanpa tingkat sub-kelompok. Sebagian node
+# aktif memuat anggota yang bukan keturunan labelnya. Inilah alasan metode
+# final memakai pohon taksonomi untuk memberi nama.
 
 # %%
+_n_bad = int((label_consistency_df.konsistensi < 1).sum())
 display(Markdown(
-    f"**Temuan.** Dari **{len(lab_nodes)}** node internal, **{len(active_rows)}** ditandai aktif "
-    f"(termasuk root berlabel **Hewan**). Label paling umum: "
-    f"{', '.join(active_rows.label.value_counts().head(6).index)}. "
-    f"Rata-rata purity node aktif **{active_rows.purity.mean():.2f}**; node terendah "
-    f"(purity {active_rows.purity.min():.2f}) menandakan campuran taksonomi yang wajar dan "
-    f"akan dilompati bila tidak stabil. Draft dapat diedit di `configs/hierarchy_labels.json` "
-    f"(`reviewed: false`)."
+    f"**Temuan.** Dari **{len(lab_nodes)}** node internal pohon clustering hanya "
+    f"**{len(active_rows)}** yang aktif, dengan label: "
+    f"{', '.join(sorted(active_rows.label.dropna().unique()))}. "
+    f"**{_n_bad}** node aktif memuat anggota yang salah label"
+    + (f" (terburuk: node #{label_consistency_df.iloc[0]['node_id']} "
+       f"'{label_consistency_df.iloc[0]['label']}' berisi "
+       f"{label_consistency_df.iloc[0]['anggota_salah_label']})" if _n_bad else "")
+    + ". Penamaan ini hanya baseline; inferensi final memakai pohon taksonomi."
 ))

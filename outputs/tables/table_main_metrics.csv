@@ -7,6 +7,8 @@ B proxy,Known leaf retention,0.907858477035265
 B proxy,Mislabeling rate,0.05528552635808177
 B proxy,AUROC,0.9750292669936478
 B proxy,FPR95,0.14654916556900055
-C proxy,Hierarchical Appropriateness,0.8394710173209509
+C proxy,Hierarchical Appropriateness (taksonomi),0.8520685677123175
+C proxy,Unknown tepat (rute taksonomi),0.6770724577155982
+C proxy,Unknown tepat (pohon clustering lama),0.2758404677385676
 E observasi,Proporsi test di leaf,0.3770985794231597
 E observasi,Sanity probe leaf,0.95

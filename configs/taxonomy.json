@@ -1,0 +1,431 @@
+{
+  "_catatan": "Satu-satunya sumber taksonomi 60 kelas known. Dibaca Seksi 1 (-> outputs/tables/taxonomy.csv) dan dipakai rute taksonomi. Edit di sini, bukan di kode.",
+  "label_vertebrate_status": {
+    "vertebrate": "Vertebrata",
+    "invertebrate": "Invertebrata"
+  },
+  "root_label": "Hewan",
+  "out_of_domain_label": "Non-Hewan",
+  "classes": {
+    "antelope": {
+      "coarse_group": "Mamalia",
+      "subgroup": "Ungulata",
+      "class": "Mammalia",
+      "vertebrate_status": "vertebrate",
+      "uncertain": false
+    },
+    "bison": {
+      "coarse_group": "Mamalia",
+      "subgroup": "Ungulata",
+      "class": "Mammalia",
+      "vertebrate_status": "vertebrate",
+      "uncertain": false
+    },
+    "cat": {
+      "coarse_group": "Mamalia",
+      "subgroup": "Karnivora",
+      "class": "Mammalia",
+      "vertebrate_status": "vertebrate",
+      "uncertain": false
+    },
+    "chimpanzee": {
+      "coarse_group": "Mamalia",
+      "subgroup": "Primata",
+      "class": "Mammalia",
+      "vertebrate_status": "vertebrate",
+      "uncertain": false
+    },
+    "cockroach": {
+      "coarse_group": "Serangga",
+      "subgroup": "Serangga",
+      "class": "Insecta",
+      "vertebrate_status": "invertebrate",
+      "uncertain": false
+    },
+    "coyote": {
+      "coarse_group": "Mamalia",
+      "subgroup": "Karnivora",
+      "class": "Mammalia",
+      "vertebrate_status": "vertebrate",
+      "uncertain": false
+    },
+    "crow": {
+      "coarse_group": "Burung",
+      "subgroup": "Burung_Lain",
+      "class": "Aves",
+      "vertebrate_status": "vertebrate",
+      "uncertain": false
+    },
+    "dog": {
+      "coarse_group": "Mamalia",
+      "subgroup": "Karnivora",
+      "class": "Mammalia",
+      "vertebrate_status": "vertebrate",
+      "uncertain": false
+    },
+    "dolphin": {
+      "coarse_group": "Mamalia",
+      "subgroup": "Mamalia_Laut",
+      "class": "Mammalia",
+      "vertebrate_status": "vertebrate",
+      "uncertain": false
+    },
+    "dragonfly": {
+      "coarse_group": "Serangga",
+      "subgroup": "Serangga",
+      "class": "Insecta",
+      "vertebrate_status": "invertebrate",
+      "uncertain": false
+    },
+    "eagle": {
+      "coarse_group": "Burung",
+      "subgroup": "Burung_Pemangsa",
+      "class": "Aves",
+      "vertebrate_status": "vertebrate",
+      "uncertain": false
+    },
+    "flamingo": {
+      "coarse_group": "Burung",
+      "subgroup": "Burung_Air",
+      "class": "Aves",
+      "vertebrate_status": "vertebrate",
+      "uncertain": false
+    },
+    "fly": {
+      "coarse_group": "Serangga",
+      "subgroup": "Serangga",
+      "class": "Insecta",
+      "vertebrate_status": "invertebrate",
+      "uncertain": false
+    },
+    "goat": {
+      "coarse_group": "Mamalia",
+      "subgroup": "Ungulata",
+      "class": "Mammalia",
+      "vertebrate_status": "vertebrate",
+      "uncertain": false
+    },
+    "goldfish": {
+      "coarse_group": "Ikan",
+      "subgroup": "Ikan",
+      "class": "Actinopterygii",
+      "vertebrate_status": "vertebrate",
+      "uncertain": false
+    },
+    "goose": {
+      "coarse_group": "Burung",
+      "subgroup": "Burung_Air",
+      "class": "Aves",
+      "vertebrate_status": "vertebrate",
+      "uncertain": false
+    },
+    "gorilla": {
+      "coarse_group": "Mamalia",
+      "subgroup": "Primata",
+      "class": "Mammalia",
+      "vertebrate_status": "vertebrate",
+      "uncertain": false
+    },
+    "grasshopper": {
+      "coarse_group": "Serangga",
+      "subgroup": "Serangga",
+      "class": "Insecta",
+      "vertebrate_status": "invertebrate",
+      "uncertain": false
+    },
+    "hamster": {
+      "coarse_group": "Mamalia",
+      "subgroup": "Rodentia_Insektivora",
+      "class": "Mammalia",
+      "vertebrate_status": "vertebrate",
+      "uncertain": false
+    },
+    "hedgehog": {
+      "coarse_group": "Mamalia",
+      "subgroup": "Rodentia_Insektivora",
+      "class": "Mammalia",
+      "vertebrate_status": "vertebrate",
+      "uncertain": true
+    },
+    "hippopotamus": {
+      "coarse_group": "Mamalia",
+      "subgroup": "Ungulata",
+      "class": "Mammalia",
+      "vertebrate_status": "vertebrate",
+      "uncertain": false
+    },
+    "hornbill": {
+      "coarse_group": "Burung",
+      "subgroup": "Burung_Lain",
+      "class": "Aves",
+      "vertebrate_status": "vertebrate",
+      "uncertain": false
+    },
+    "jellyfish": {
+      "coarse_group": "Invertebrata Laut",
+      "subgroup": "Cnidaria",
+      "class": "Scyphozoa",
+      "vertebrate_status": "invertebrate",
+      "uncertain": false
+    },
+    "kangaroo": {
+      "coarse_group": "Mamalia",
+      "subgroup": "Marsupial",
+      "class": "Mammalia",
+      "vertebrate_status": "vertebrate",
+      "uncertain": false
+    },
+    "koala": {
+      "coarse_group": "Mamalia",
+      "subgroup": "Marsupial",
+      "class": "Mammalia",
+      "vertebrate_status": "vertebrate",
+      "uncertain": false
+    },
+    "leopard": {
+      "coarse_group": "Mamalia",
+      "subgroup": "Karnivora",
+      "class": "Mammalia",
+      "vertebrate_status": "vertebrate",
+      "uncertain": false
+    },
+    "lion": {
+      "coarse_group": "Mamalia",
+      "subgroup": "Karnivora",
+      "class": "Mammalia",
+      "vertebrate_status": "vertebrate",
+      "uncertain": false
+    },
+    "lizard": {
+      "coarse_group": "Reptil",
+      "subgroup": "Reptil",
+      "class": "Reptilia",
+      "vertebrate_status": "vertebrate",
+      "uncertain": false
+    },
+    "lobster": {
+      "coarse_group": "Invertebrata Laut",
+      "subgroup": "Krustasea",
+      "class": "Malacostraca",
+      "vertebrate_status": "invertebrate",
+      "uncertain": true
+    },
+    "mosquito": {
+      "coarse_group": "Serangga",
+      "subgroup": "Serangga",
+      "class": "Insecta",
+      "vertebrate_status": "invertebrate",
+      "uncertain": false
+    },
+    "moth": {
+      "coarse_group": "Serangga",
+      "subgroup": "Serangga",
+      "class": "Insecta",
+      "vertebrate_status": "invertebrate",
+      "uncertain": false
+    },
+    "mouse": {
+      "coarse_group": "Mamalia",
+      "subgroup": "Rodentia_Insektivora",
+      "class": "Mammalia",
+      "vertebrate_status": "vertebrate",
+      "uncertain": false
+    },
+    "octopus": {
+      "coarse_group": "Invertebrata Laut",
+      "subgroup": "Moluska",
+      "class": "Cephalopoda",
+      "vertebrate_status": "invertebrate",
+      "uncertain": false
+    },
+    "okapi": {
+      "coarse_group": "Mamalia",
+      "subgroup": "Ungulata",
+      "class": "Mammalia",
+      "vertebrate_status": "vertebrate",
+      "uncertain": false
+    },
+    "orangutan": {
+      "coarse_group": "Mamalia",
+      "subgroup": "Primata",
+      "class": "Mammalia",
+      "vertebrate_status": "vertebrate",
+      "uncertain": false
+    },
+    "otter": {
+      "coarse_group": "Mamalia",
+      "subgroup": "Karnivora",
+      "class": "Mammalia",
+      "vertebrate_status": "vertebrate",
+      "uncertain": true
+    },
+    "owl": {
+      "coarse_group": "Burung",
+      "subgroup": "Burung_Pemangsa",
+      "class": "Aves",
+      "vertebrate_status": "vertebrate",
+      "uncertain": false
+    },
+    "ox": {
+      "coarse_group": "Mamalia",
+      "subgroup": "Ungulata",
+      "class": "Mammalia",
+      "vertebrate_status": "vertebrate",
+      "uncertain": false
+    },
+    "oyster": {
+      "coarse_group": "Invertebrata Laut",
+      "subgroup": "Moluska",
+      "class": "Bivalvia",
+      "vertebrate_status": "invertebrate",
+      "uncertain": false
+    },
+    "panda": {
+      "coarse_group": "Mamalia",
+      "subgroup": "Karnivora",
+      "class": "Mammalia",
+      "vertebrate_status": "vertebrate",
+      "uncertain": true
+    },
+    "parrot": {
+      "coarse_group": "Burung",
+      "subgroup": "Burung_Lain",
+      "class": "Aves",
+      "vertebrate_status": "vertebrate",
+      "uncertain": false
+    },
+    "pelecaniformes": {
+      "coarse_group": "Burung",
+      "subgroup": "Burung_Air",
+      "class": "Aves",
+      "vertebrate_status": "vertebrate",
+      "uncertain": true
+    },
+    "pig": {
+      "coarse_group": "Mamalia",
+      "subgroup": "Ungulata",
+      "class": "Mammalia",
+      "vertebrate_status": "vertebrate",
+      "uncertain": false
+    },
+    "pigeon": {
+      "coarse_group": "Burung",
+      "subgroup": "Burung_Lain",
+      "class": "Aves",
+      "vertebrate_status": "vertebrate",
+      "uncertain": false
+    },
+    "porcupine": {
+      "coarse_group": "Mamalia",
+      "subgroup": "Rodentia_Insektivora",
+      "class": "Mammalia",
+      "vertebrate_status": "vertebrate",
+      "uncertain": false
+    },
+    "rat": {
+      "coarse_group": "Mamalia",
+      "subgroup": "Rodentia_Insektivora",
+      "class": "Mammalia",
+      "vertebrate_status": "vertebrate",
+      "uncertain": false
+    },
+    "rhinoceros": {
+      "coarse_group": "Mamalia",
+      "subgroup": "Ungulata",
+      "class": "Mammalia",
+      "vertebrate_status": "vertebrate",
+      "uncertain": false
+    },
+    "sandpiper": {
+      "coarse_group": "Burung",
+      "subgroup": "Burung_Air",
+      "class": "Aves",
+      "vertebrate_status": "vertebrate",
+      "uncertain": false
+    },
+    "seahorse": {
+      "coarse_group": "Ikan",
+      "subgroup": "Ikan",
+      "class": "Actinopterygii",
+      "vertebrate_status": "vertebrate",
+      "uncertain": false
+    },
+    "shark": {
+      "coarse_group": "Ikan",
+      "subgroup": "Ikan",
+      "class": "Chondrichthyes",
+      "vertebrate_status": "vertebrate",
+      "uncertain": false
+    },
+    "sheep": {
+      "coarse_group": "Mamalia",
+      "subgroup": "Ungulata",
+      "class": "Mammalia",
+      "vertebrate_status": "vertebrate",
+      "uncertain": false
+    },
+    "snake": {
+      "coarse_group": "Reptil",
+      "subgroup": "Reptil",
+      "class": "Reptilia",
+      "vertebrate_status": "vertebrate",
+      "uncertain": false
+    },
+    "squid": {
+      "coarse_group": "Invertebrata Laut",
+      "subgroup": "Moluska",
+      "class": "Cephalopoda",
+      "vertebrate_status": "invertebrate",
+      "uncertain": false
+    },
+    "tiger": {
+      "coarse_group": "Mamalia",
+      "subgroup": "Karnivora",
+      "class": "Mammalia",
+      "vertebrate_status": "vertebrate",
+      "uncertain": false
+    },
+    "turtle": {
+      "coarse_group": "Reptil",
+      "subgroup": "Reptil",
+      "class": "Reptilia",
+      "vertebrate_status": "vertebrate",
+      "uncertain": false
+    },
+    "whale": {
+      "coarse_group": "Mamalia",
+      "subgroup": "Mamalia_Laut",
+      "class": "Mammalia",
+      "vertebrate_status": "vertebrate",
+      "uncertain": false
+    },
+    "wolf": {
+      "coarse_group": "Mamalia",
+      "subgroup": "Karnivora",
+      "class": "Mammalia",
+      "vertebrate_status": "vertebrate",
+      "uncertain": false
+    },
+    "wombat": {
+      "coarse_group": "Mamalia",
+      "subgroup": "Marsupial",
+      "class": "Mammalia",
+      "vertebrate_status": "vertebrate",
+      "uncertain": false
+    },
+    "woodpecker": {
+      "coarse_group": "Burung",
+      "subgroup": "Burung_Lain",
+      "class": "Aves",
+      "vertebrate_status": "vertebrate",
+      "uncertain": false
+    },
+    "zebra": {
+      "coarse_group": "Mamalia",
+      "subgroup": "Ungulata",
+      "class": "Mammalia",
+      "vertebrate_status": "vertebrate",
+      "uncertain": false
+    }
+  }
+}

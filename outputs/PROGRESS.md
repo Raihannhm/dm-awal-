@@ -13,3 +13,4 @@ Diperbarui: 2026-12-06 (revisi Fase A-D)
 | 6 | sec_16 | selesai | evaluasi GT via MD5 (2323/2323), hanya seksi ini membaca `animals/` |
 
 Hasil: `notebook_hosr.ipynb` + `notebook_hosr_executed.ipynb`, `outputs/FINAL_REPORT.md`.
+| 7 | refactor + rute taksonomi | selesai | paket `hosr/`, `build_notebook.py`, config taksonomi, rute CLIP k=3 α=0.7; regresi refactor identik dengan `main`; GT tepat 0.739 → 0.833; 11 tes pytest lulus |

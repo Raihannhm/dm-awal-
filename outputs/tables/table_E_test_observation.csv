@@ -1,8 +1,8 @@
 aspek,nilai,proporsi
 level_leaf,903.0,0.38872148084373653
-level_sub_cluster,1243.0,0.5350839431769264
-level_root,177.0,0.07619457597933707
+level_sub_cluster,1287.0,0.5540249677141628
+level_root,133.0,0.05725355144210073
 level_out_of_domain,0.0,0.0
 sanity_probe_leaf_fraction,0.95,
-sensitivitas_leaf_min,0.23891519586741283,
-sensitivitas_leaf_max,0.42488161859664225,
+sensitivitas_leaf_min,0.29961256995264746,
+sensitivitas_leaf_max,0.4670684459750323,

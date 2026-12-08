@@ -32,11 +32,11 @@ warnings.filterwarnings("ignore")
 ROOT = Path.cwd()
 sys.path.insert(0, str(ROOT))
 
-from hosr_utils import (  # noqa: E402
-    build_dup_groups, cross_duplicates, ensure_dirs, find_dataset,
-    load_json, make_class_folds, make_class_folds_repeated, make_grouped_splits,
-    save_json, scan_images, seed_everything,
+from hosr.data import (  # noqa: E402
+    build_dup_groups, cross_duplicates, find_dataset, scan_images, seed_everything,
 )
+from hosr.io import ensure_dirs, load_json, save_json  # noqa: E402
+from hosr.splits import make_class_folds_repeated, make_grouped_splits  # noqa: E402
 
 SEED = 42
 seed_everything(SEED)
@@ -65,7 +65,7 @@ CFG = {
 
 for key in ["CACHE_DIR", "ARTIFACT_DIR", "TABLE_DIR", "FIG_DIR", "CONFIG_DIR"]:
     ensure_dirs(CFG[key])
-ensure_dirs(CFG["OUT_DIR"], ROOT / "outputs" / "logs", ROOT / "outputs" / "dev")
+ensure_dirs(CFG["OUT_DIR"])
 
 os.environ.setdefault("MPLCONFIGDIR", str(ROOT / "outputs" / "cache" / "mpl"))
 import matplotlib
@@ -101,8 +101,8 @@ print(f"Akar proyek: {ROOT}")
 
 # %%
 # Tabel versi library penting (ringkas, hanya yang dipakai).
-_pkgs = ["numpy", "pandas", "scipy", "sklearn", "matplotlib", "seaborn",
-         "PIL", "torch", "torchvision", "nbformat"]
+_pkgs = ["numpy", "pandas", "scipy", "sklearn", "matplotlib",
+         "PIL", "torch", "torchvision", "timm", "nbformat"]
 _rows = []
 for name in _pkgs:
     try:

@@ -1,0 +1,1205 @@
+{
+  "root_id": 0,
+  "out_of_domain_label": "Non-Hewan",
+  "nodes": [
+    {
+      "node_id": 0,
+      "label": "Hewan",
+      "level": "root",
+      "parent_id": null,
+      "depth": 0,
+      "children_ids": [
+        1,
+        10
+      ],
+      "member_classes": [
+        "antelope",
+        "bison",
+        "cat",
+        "chimpanzee",
+        "cockroach",
+        "coyote",
+        "crow",
+        "dog",
+        "dolphin",
+        "dragonfly",
+        "eagle",
+        "flamingo",
+        "fly",
+        "goat",
+        "goldfish",
+        "goose",
+        "gorilla",
+        "grasshopper",
+        "hamster",
+        "hedgehog",
+        "hippopotamus",
+        "hornbill",
+        "jellyfish",
+        "kangaroo",
+        "koala",
+        "leopard",
+        "lion",
+        "lizard",
+        "lobster",
+        "mosquito",
+        "moth",
+        "mouse",
+        "octopus",
+        "okapi",
+        "orangutan",
+        "otter",
+        "owl",
+        "ox",
+        "oyster",
+        "panda",
+        "parrot",
+        "pelecaniformes",
+        "pig",
+        "pigeon",
+        "porcupine",
+        "rat",
+        "rhinoceros",
+        "sandpiper",
+        "seahorse",
+        "shark",
+        "sheep",
+        "snake",
+        "squid",
+        "tiger",
+        "turtle",
+        "whale",
+        "wolf",
+        "wombat",
+        "woodpecker",
+        "zebra"
+      ]
+    },
+    {
+      "node_id": 1,
+      "label": "Vertebrata",
+      "level": "vertebrate_status",
+      "parent_id": 0,
+      "depth": 1,
+      "children_ids": [
+        2,
+        14,
+        27,
+        45
+      ],
+      "member_classes": [
+        "antelope",
+        "bison",
+        "cat",
+        "chimpanzee",
+        "coyote",
+        "crow",
+        "dog",
+        "dolphin",
+        "eagle",
+        "flamingo",
+        "goat",
+        "goldfish",
+        "goose",
+        "gorilla",
+        "hamster",
+        "hedgehog",
+        "hippopotamus",
+        "hornbill",
+        "kangaroo",
+        "koala",
+        "leopard",
+        "lion",
+        "lizard",
+        "mouse",
+        "okapi",
+        "orangutan",
+        "otter",
+        "owl",
+        "ox",
+        "panda",
+        "parrot",
+        "pelecaniformes",
+        "pig",
+        "pigeon",
+        "porcupine",
+        "rat",
+        "rhinoceros",
+        "sandpiper",
+        "seahorse",
+        "shark",
+        "sheep",
+        "snake",
+        "tiger",
+        "turtle",
+        "whale",
+        "wolf",
+        "wombat",
+        "woodpecker",
+        "zebra"
+      ]
+    },
+    {
+      "node_id": 2,
+      "label": "Mamalia",
+      "level": "coarse_group",
+      "parent_id": 1,
+      "depth": 2,
+      "children_ids": [
+        3,
+        6,
+        8,
+        18,
+        32,
+        40
+      ],
+      "member_classes": [
+        "antelope",
+        "bison",
+        "cat",
+        "chimpanzee",
+        "coyote",
+        "dog",
+        "dolphin",
+        "goat",
+        "gorilla",
+        "hamster",
+        "hedgehog",
+        "hippopotamus",
+        "kangaroo",
+        "koala",
+        "leopard",
+        "lion",
+        "mouse",
+        "okapi",
+        "orangutan",
+        "otter",
+        "ox",
+        "panda",
+        "pig",
+        "porcupine",
+        "rat",
+        "rhinoceros",
+        "sheep",
+        "tiger",
+        "whale",
+        "wolf",
+        "wombat",
+        "zebra"
+      ]
+    },
+    {
+      "node_id": 3,
+      "label": "Ungulata",
+      "level": "subgroup",
+      "parent_id": 2,
+      "depth": 3,
+      "children_ids": [
+        4,
+        5,
+        26,
+        35,
+        54,
+        58,
+        63,
+        67,
+        71,
+        80
+      ],
+      "member_classes": [
+        "antelope",
+        "bison",
+        "goat",
+        "hippopotamus",
+        "okapi",
+        "ox",
+        "pig",
+        "rhinoceros",
+        "sheep",
+        "zebra"
+      ]
+    },
+    {
+      "node_id": 4,
+      "label": "antelope",
+      "level": "leaf",
+      "parent_id": 3,
+      "depth": 4,
+      "children_ids": [],
+      "member_classes": [
+        "antelope"
+      ]
+    },
+    {
+      "node_id": 5,
+      "label": "bison",
+      "level": "leaf",
+      "parent_id": 3,
+      "depth": 4,
+      "children_ids": [],
+      "member_classes": [
+        "bison"
+      ]
+    },
+    {
+      "node_id": 6,
+      "label": "Karnivora",
+      "level": "subgroup",
+      "parent_id": 2,
+      "depth": 3,
+      "children_ids": [
+        7,
+        13,
+        17,
+        43,
+        44,
+        56,
+        60,
+        74,
+        77
+      ],
+      "member_classes": [
+        "cat",
+        "coyote",
+        "dog",
+        "leopard",
+        "lion",
+        "otter",
+        "panda",
+        "tiger",
+        "wolf"
+      ]
+    },
+    {
+      "node_id": 7,
+      "label": "cat",
+      "level": "leaf",
+      "parent_id": 6,
+      "depth": 4,
+      "children_ids": [],
+      "member_classes": [
+        "cat"
+      ]
+    },
+    {
+      "node_id": 8,
+      "label": "Primata",
+      "level": "subgroup",
+      "parent_id": 2,
+      "depth": 3,
+      "children_ids": [
+        9,
+        30,
+        55
+      ],
+      "member_classes": [
+        "chimpanzee",
+        "gorilla",
+        "orangutan"
+      ]
+    },
+    {
+      "node_id": 9,
+      "label": "chimpanzee",
+      "level": "leaf",
+      "parent_id": 8,
+      "depth": 4,
+      "children_ids": [],
+      "member_classes": [
+        "chimpanzee"
+      ]
+    },
+    {
+      "node_id": 10,
+      "label": "Invertebrata",
+      "level": "vertebrate_status",
+      "parent_id": 0,
+      "depth": 1,
+      "children_ids": [
+        11,
+        37
+      ],
+      "member_classes": [
+        "cockroach",
+        "dragonfly",
+        "fly",
+        "grasshopper",
+        "jellyfish",
+        "lobster",
+        "mosquito",
+        "moth",
+        "octopus",
+        "oyster",
+        "squid"
+      ]
+    },
+    {
+      "node_id": 11,
+      "label": "Serangga",
+      "level": "coarse_group",
+      "parent_id": 10,
+      "depth": 2,
+      "children_ids": [
+        12,
+        20,
+        25,
+        31,
+        49,
+        50
+      ],
+      "member_classes": [
+        "cockroach",
+        "dragonfly",
+        "fly",
+        "grasshopper",
+        "mosquito",
+        "moth"
+      ]
+    },
+    {
+      "node_id": 12,
+      "label": "cockroach",
+      "level": "leaf",
+      "parent_id": 11,
+      "depth": 3,
+      "children_ids": [],
+      "member_classes": [
+        "cockroach"
+      ]
+    },
+    {
+      "node_id": 13,
+      "label": "coyote",
+      "level": "leaf",
+      "parent_id": 6,
+      "depth": 4,
+      "children_ids": [],
+      "member_classes": [
+        "coyote"
+      ]
+    },
+    {
+      "node_id": 14,
+      "label": "Burung",
+      "level": "coarse_group",
+      "parent_id": 1,
+      "depth": 2,
+      "children_ids": [
+        15,
+        21,
+        23
+      ],
+      "member_classes": [
+        "crow",
+        "eagle",
+        "flamingo",
+        "goose",
+        "hornbill",
+        "owl",
+        "parrot",
+        "pelecaniformes",
+        "pigeon",
+        "sandpiper",
+        "woodpecker"
+      ]
+    },
+    {
+      "node_id": 15,
+      "label": "Burung_Lain",
+      "level": "subgroup",
+      "parent_id": 14,
+      "depth": 3,
+      "children_ids": [
+        16,
+        36,
+        61,
+        64,
+        79
+      ],
+      "member_classes": [
+        "crow",
+        "hornbill",
+        "parrot",
+        "pigeon",
+        "woodpecker"
+      ]
+    },
+    {
+      "node_id": 16,
+      "label": "crow",
+      "level": "leaf",
+      "parent_id": 15,
+      "depth": 4,
+      "children_ids": [],
+      "member_classes": [
+        "crow"
+      ]
+    },
+    {
+      "node_id": 17,
+      "label": "dog",
+      "level": "leaf",
+      "parent_id": 6,
+      "depth": 4,
+      "children_ids": [],
+      "member_classes": [
+        "dog"
+      ]
+    },
+    {
+      "node_id": 18,
+      "label": "Mamalia_Laut",
+      "level": "subgroup",
+      "parent_id": 2,
+      "depth": 3,
+      "children_ids": [
+        19,
+        76
+      ],
+      "member_classes": [
+        "dolphin",
+        "whale"
+      ]
+    },
+    {
+      "node_id": 19,
+      "label": "dolphin",
+      "level": "leaf",
+      "parent_id": 18,
+      "depth": 4,
+      "children_ids": [],
+      "member_classes": [
+        "dolphin"
+      ]
+    },
+    {
+      "node_id": 20,
+      "label": "dragonfly",
+      "level": "leaf",
+      "parent_id": 11,
+      "depth": 3,
+      "children_ids": [],
+      "member_classes": [
+        "dragonfly"
+      ]
+    },
+    {
+      "node_id": 21,
+      "label": "Burung_Pemangsa",
+      "level": "subgroup",
+      "parent_id": 14,
+      "depth": 3,
+      "children_ids": [
+        22,
+        57
+      ],
+      "member_classes": [
+        "eagle",
+        "owl"
+      ]
+    },
+    {
+      "node_id": 22,
+      "label": "eagle",
+      "level": "leaf",
+      "parent_id": 21,
+      "depth": 4,
+      "children_ids": [],
+      "member_classes": [
+        "eagle"
+      ]
+    },
+    {
+      "node_id": 23,
+      "label": "Burung_Air",
+      "level": "subgroup",
+      "parent_id": 14,
+      "depth": 3,
+      "children_ids": [
+        24,
+        29,
+        62,
+        68
+      ],
+      "member_classes": [
+        "flamingo",
+        "goose",
+        "pelecaniformes",
+        "sandpiper"
+      ]
+    },
+    {
+      "node_id": 24,
+      "label": "flamingo",
+      "level": "leaf",
+      "parent_id": 23,
+      "depth": 4,
+      "children_ids": [],
+      "member_classes": [
+        "flamingo"
+      ]
+    },
+    {
+      "node_id": 25,
+      "label": "fly",
+      "level": "leaf",
+      "parent_id": 11,
+      "depth": 3,
+      "children_ids": [],
+      "member_classes": [
+        "fly"
+      ]
+    },
+    {
+      "node_id": 26,
+      "label": "goat",
+      "level": "leaf",
+      "parent_id": 3,
+      "depth": 4,
+      "children_ids": [],
+      "member_classes": [
+        "goat"
+      ]
+    },
+    {
+      "node_id": 27,
+      "label": "Ikan",
+      "level": "coarse_group",
+      "parent_id": 1,
+      "depth": 2,
+      "children_ids": [
+        28,
+        69,
+        70
+      ],
+      "member_classes": [
+        "goldfish",
+        "seahorse",
+        "shark"
+      ]
+    },
+    {
+      "node_id": 28,
+      "label": "goldfish",
+      "level": "leaf",
+      "parent_id": 27,
+      "depth": 3,
+      "children_ids": [],
+      "member_classes": [
+        "goldfish"
+      ]
+    },
+    {
+      "node_id": 29,
+      "label": "goose",
+      "level": "leaf",
+      "parent_id": 23,
+      "depth": 4,
+      "children_ids": [],
+      "member_classes": [
+        "goose"
+      ]
+    },
+    {
+      "node_id": 30,
+      "label": "gorilla",
+      "level": "leaf",
+      "parent_id": 8,
+      "depth": 4,
+      "children_ids": [],
+      "member_classes": [
+        "gorilla"
+      ]
+    },
+    {
+      "node_id": 31,
+      "label": "grasshopper",
+      "level": "leaf",
+      "parent_id": 11,
+      "depth": 3,
+      "children_ids": [],
+      "member_classes": [
+        "grasshopper"
+      ]
+    },
+    {
+      "node_id": 32,
+      "label": "Rodentia_Insektivora",
+      "level": "subgroup",
+      "parent_id": 2,
+      "depth": 3,
+      "children_ids": [
+        33,
+        34,
+        51,
+        65,
+        66
+      ],
+      "member_classes": [
+        "hamster",
+        "hedgehog",
+        "mouse",
+        "porcupine",
+        "rat"
+      ]
+    },
+    {
+      "node_id": 33,
+      "label": "hamster",
+      "level": "leaf",
+      "parent_id": 32,
+      "depth": 4,
+      "children_ids": [],
+      "member_classes": [
+        "hamster"
+      ]
+    },
+    {
+      "node_id": 34,
+      "label": "hedgehog",
+      "level": "leaf",
+      "parent_id": 32,
+      "depth": 4,
+      "children_ids": [],
+      "member_classes": [
+        "hedgehog"
+      ]
+    },
+    {
+      "node_id": 35,
+      "label": "hippopotamus",
+      "level": "leaf",
+      "parent_id": 3,
+      "depth": 4,
+      "children_ids": [],
+      "member_classes": [
+        "hippopotamus"
+      ]
+    },
+    {
+      "node_id": 36,
+      "label": "hornbill",
+      "level": "leaf",
+      "parent_id": 15,
+      "depth": 4,
+      "children_ids": [],
+      "member_classes": [
+        "hornbill"
+      ]
+    },
+    {
+      "node_id": 37,
+      "label": "Invertebrata Laut",
+      "level": "coarse_group",
+      "parent_id": 10,
+      "depth": 2,
+      "children_ids": [
+        38,
+        47,
+        52
+      ],
+      "member_classes": [
+        "jellyfish",
+        "lobster",
+        "octopus",
+        "oyster",
+        "squid"
+      ]
+    },
+    {
+      "node_id": 38,
+      "label": "Cnidaria",
+      "level": "subgroup",
+      "parent_id": 37,
+      "depth": 3,
+      "children_ids": [
+        39
+      ],
+      "member_classes": [
+        "jellyfish"
+      ]
+    },
+    {
+      "node_id": 39,
+      "label": "jellyfish",
+      "level": "leaf",
+      "parent_id": 38,
+      "depth": 4,
+      "children_ids": [],
+      "member_classes": [
+        "jellyfish"
+      ]
+    },
+    {
+      "node_id": 40,
+      "label": "Marsupial",
+      "level": "subgroup",
+      "parent_id": 2,
+      "depth": 3,
+      "children_ids": [
+        41,
+        42,
+        78
+      ],
+      "member_classes": [
+        "kangaroo",
+        "koala",
+        "wombat"
+      ]
+    },
+    {
+      "node_id": 41,
+      "label": "kangaroo",
+      "level": "leaf",
+      "parent_id": 40,
+      "depth": 4,
+      "children_ids": [],
+      "member_classes": [
+        "kangaroo"
+      ]
+    },
+    {
+      "node_id": 42,
+      "label": "koala",
+      "level": "leaf",
+      "parent_id": 40,
+      "depth": 4,
+      "children_ids": [],
+      "member_classes": [
+        "koala"
+      ]
+    },
+    {
+      "node_id": 43,
+      "label": "leopard",
+      "level": "leaf",
+      "parent_id": 6,
+      "depth": 4,
+      "children_ids": [],
+      "member_classes": [
+        "leopard"
+      ]
+    },
+    {
+      "node_id": 44,
+      "label": "lion",
+      "level": "leaf",
+      "parent_id": 6,
+      "depth": 4,
+      "children_ids": [],
+      "member_classes": [
+        "lion"
+      ]
+    },
+    {
+      "node_id": 45,
+      "label": "Reptil",
+      "level": "coarse_group",
+      "parent_id": 1,
+      "depth": 2,
+      "children_ids": [
+        46,
+        72,
+        75
+      ],
+      "member_classes": [
+        "lizard",
+        "snake",
+        "turtle"
+      ]
+    },
+    {
+      "node_id": 46,
+      "label": "lizard",
+      "level": "leaf",
+      "parent_id": 45,
+      "depth": 3,
+      "children_ids": [],
+      "member_classes": [
+        "lizard"
+      ]
+    },
+    {
+      "node_id": 47,
+      "label": "Krustasea",
+      "level": "subgroup",
+      "parent_id": 37,
+      "depth": 3,
+      "children_ids": [
+        48
+      ],
+      "member_classes": [
+        "lobster"
+      ]
+    },
+    {
+      "node_id": 48,
+      "label": "lobster",
+      "level": "leaf",
+      "parent_id": 47,
+      "depth": 4,
+      "children_ids": [],
+      "member_classes": [
+        "lobster"
+      ]
+    },
+    {
+      "node_id": 49,
+      "label": "mosquito",
+      "level": "leaf",
+      "parent_id": 11,
+      "depth": 3,
+      "children_ids": [],
+      "member_classes": [
+        "mosquito"
+      ]
+    },
+    {
+      "node_id": 50,
+      "label": "moth",
+      "level": "leaf",
+      "parent_id": 11,
+      "depth": 3,
+      "children_ids": [],
+      "member_classes": [
+        "moth"
+      ]
+    },
+    {
+      "node_id": 51,
+      "label": "mouse",
+      "level": "leaf",
+      "parent_id": 32,
+      "depth": 4,
+      "children_ids": [],
+      "member_classes": [
+        "mouse"
+      ]
+    },
+    {
+      "node_id": 52,
+      "label": "Moluska",
+      "level": "subgroup",
+      "parent_id": 37,
+      "depth": 3,
+      "children_ids": [
+        53,
+        59,
+        73
+      ],
+      "member_classes": [
+        "octopus",
+        "oyster",
+        "squid"
+      ]
+    },
+    {
+      "node_id": 53,
+      "label": "octopus",
+      "level": "leaf",
+      "parent_id": 52,
+      "depth": 4,
+      "children_ids": [],
+      "member_classes": [
+        "octopus"
+      ]
+    },
+    {
+      "node_id": 54,
+      "label": "okapi",
+      "level": "leaf",
+      "parent_id": 3,
+      "depth": 4,
+      "children_ids": [],
+      "member_classes": [
+        "okapi"
+      ]
+    },
+    {
+      "node_id": 55,
+      "label": "orangutan",
+      "level": "leaf",
+      "parent_id": 8,
+      "depth": 4,
+      "children_ids": [],
+      "member_classes": [
+        "orangutan"
+      ]
+    },
+    {
+      "node_id": 56,
+      "label": "otter",
+      "level": "leaf",
+      "parent_id": 6,
+      "depth": 4,
+      "children_ids": [],
+      "member_classes": [
+        "otter"
+      ]
+    },
+    {
+      "node_id": 57,
+      "label": "owl",
+      "level": "leaf",
+      "parent_id": 21,
+      "depth": 4,
+      "children_ids": [],
+      "member_classes": [
+        "owl"
+      ]
+    },
+    {
+      "node_id": 58,
+      "label": "ox",
+      "level": "leaf",
+      "parent_id": 3,
+      "depth": 4,
+      "children_ids": [],
+      "member_classes": [
+        "ox"
+      ]
+    },
+    {
+      "node_id": 59,
+      "label": "oyster",
+      "level": "leaf",
+      "parent_id": 52,
+      "depth": 4,
+      "children_ids": [],
+      "member_classes": [
+        "oyster"
+      ]
+    },
+    {
+      "node_id": 60,
+      "label": "panda",
+      "level": "leaf",
+      "parent_id": 6,
+      "depth": 4,
+      "children_ids": [],
+      "member_classes": [
+        "panda"
+      ]
+    },
+    {
+      "node_id": 61,
+      "label": "parrot",
+      "level": "leaf",
+      "parent_id": 15,
+      "depth": 4,
+      "children_ids": [],
+      "member_classes": [
+        "parrot"
+      ]
+    },
+    {
+      "node_id": 62,
+      "label": "pelecaniformes",
+      "level": "leaf",
+      "parent_id": 23,
+      "depth": 4,
+      "children_ids": [],
+      "member_classes": [
+        "pelecaniformes"
+      ]
+    },
+    {
+      "node_id": 63,
+      "label": "pig",
+      "level": "leaf",
+      "parent_id": 3,
+      "depth": 4,
+      "children_ids": [],
+      "member_classes": [
+        "pig"
+      ]
+    },
+    {
+      "node_id": 64,
+      "label": "pigeon",
+      "level": "leaf",
+      "parent_id": 15,
+      "depth": 4,
+      "children_ids": [],
+      "member_classes": [
+        "pigeon"
+      ]
+    },
+    {
+      "node_id": 65,
+      "label": "porcupine",
+      "level": "leaf",
+      "parent_id": 32,
+      "depth": 4,
+      "children_ids": [],
+      "member_classes": [
+        "porcupine"
+      ]
+    },
+    {
+      "node_id": 66,
+      "label": "rat",
+      "level": "leaf",
+      "parent_id": 32,
+      "depth": 4,
+      "children_ids": [],
+      "member_classes": [
+        "rat"
+      ]
+    },
+    {
+      "node_id": 67,
+      "label": "rhinoceros",
+      "level": "leaf",
+      "parent_id": 3,
+      "depth": 4,
+      "children_ids": [],
+      "member_classes": [
+        "rhinoceros"
+      ]
+    },
+    {
+      "node_id": 68,
+      "label": "sandpiper",
+      "level": "leaf",
+      "parent_id": 23,
+      "depth": 4,
+      "children_ids": [],
+      "member_classes": [
+        "sandpiper"
+      ]
+    },
+    {
+      "node_id": 69,
+      "label": "seahorse",
+      "level": "leaf",
+      "parent_id": 27,
+      "depth": 3,
+      "children_ids": [],
+      "member_classes": [
+        "seahorse"
+      ]
+    },
+    {
+      "node_id": 70,
+      "label": "shark",
+      "level": "leaf",
+      "parent_id": 27,
+      "depth": 3,
+      "children_ids": [],
+      "member_classes": [
+        "shark"
+      ]
+    },
+    {
+      "node_id": 71,
+      "label": "sheep",
+      "level": "leaf",
+      "parent_id": 3,
+      "depth": 4,
+      "children_ids": [],
+      "member_classes": [
+        "sheep"
+      ]
+    },
+    {
+      "node_id": 72,
+      "label": "snake",
+      "level": "leaf",
+      "parent_id": 45,
+      "depth": 3,
+      "children_ids": [],
+      "member_classes": [
+        "snake"
+      ]
+    },
+    {
+      "node_id": 73,
+      "label": "squid",
+      "level": "leaf",
+      "parent_id": 52,
+      "depth": 4,
+      "children_ids": [],
+      "member_classes": [
+        "squid"
+      ]
+    },
+    {
+      "node_id": 74,
+      "label": "tiger",
+      "level": "leaf",
+      "parent_id": 6,
+      "depth": 4,
+      "children_ids": [],
+      "member_classes": [
+        "tiger"
+      ]
+    },
+    {
+      "node_id": 75,
+      "label": "turtle",
+      "level": "leaf",
+      "parent_id": 45,
+      "depth": 3,
+      "children_ids": [],
+      "member_classes": [
+        "turtle"
+      ]
+    },
+    {
+      "node_id": 76,
+      "label": "whale",
+      "level": "leaf",
+      "parent_id": 18,
+      "depth": 4,
+      "children_ids": [],
+      "member_classes": [
+        "whale"
+      ]
+    },
+    {
+      "node_id": 77,
+      "label": "wolf",
+      "level": "leaf",
+      "parent_id": 6,
+      "depth": 4,
+      "children_ids": [],
+      "member_classes": [
+        "wolf"
+      ]
+    },
+    {
+      "node_id": 78,
+      "label": "wombat",
+      "level": "leaf",
+      "parent_id": 40,
+      "depth": 4,
+      "children_ids": [],
+      "member_classes": [
+        "wombat"
+      ]
+    },
+    {
+      "node_id": 79,
+      "label": "woodpecker",
+      "level": "leaf",
+      "parent_id": 15,
+      "depth": 4,
+      "children_ids": [],
+      "member_classes": [
+        "woodpecker"
+      ]
+    },
+    {
+      "node_id": 80,
+      "label": "zebra",
+      "level": "leaf",
+      "parent_id": 3,
+      "depth": 4,
+      "children_ids": [],
+      "member_classes": [
+        "zebra"
+      ]
+    }
+  ]
+}

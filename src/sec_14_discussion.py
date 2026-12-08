@@ -4,9 +4,10 @@
 # ### Apa yang berhasil
 # Sistem membuktikan prinsip *graceful abstraction*: gambar tidak dikenal
 # didorong ke kategori yang lebih umum alih-alih dipaksa menjadi spesies yang
-# salah. Hierarki dibentuk otomatis dari prototipe kelas (tanpa label test) dan
-# threshold diturunkan dari distribusi out-of-fold, sehingga tidak ada angka
-# yang di-hardcode.
+# salah. Kategori umum itu kini diambil dari **pohon taksonomi asli**
+# (`configs/taxonomy.json`) lewat voting tetangga terdekat di ruang CLIP,
+# sementara threshold leaf/root dan parameter rute (k, alpha) diturunkan dari
+# distribusi out-of-fold, bukan di-hardcode.
 #
 # ### Batasan yang perlu dinyatakan terbuka
 # 1. **Prototipe unimodal per kelas.** Kelas dengan pose/latar sangat beragam
@@ -14,13 +15,16 @@
 #    unknown.
 # 2. **Pseudo-unknown berasal dari train.** Distribusinya bisa sedikit berbeda
 #    dari unknown nyata di lapangan; karena itu metrik B/C disebut *proxy*.
-# 3. **Penamaan sub-cluster otomatis (draft taksonomi).** Kualitas label
-#    bergantung pada taksonomi; pengguna dapat mengedit
-#    `configs/hierarchy_labels.json` lalu menjalankan ulang dari Seksi 7.
-# 4. **Backbone beku (frozen).** Pengelompokan bergantung sepenuhnya pada
-#    representasi pretrained.
+# 3. **Taksonomi ditulis manual.** Label kelompok hanya sebaik
+#    `configs/taxonomy.json`; beberapa sub-kelompok bersifat pragmatis
+#    (mis. Ungulata, Rodentia_Insektivora, Burung_Lain). Unknown dari ordo yang
+#    tidak punya wakil known (kelelawar, gajah, kelinci) paling jauh bisa
+#    dilabeli "Mamalia".
+# 4. **Backbone beku (frozen).** Tidak ada fine-tuning; rute bergantung pada
+#    seberapa baik CLIP mengelompokkan hewan sekerabat.
 # 5. **Test tanpa label.** Semua angka pada test adalah **observasi**, bukan
-#    akurasi. Validasi utama memakai 5-fold grouped dan 6 class-fold.
+#    akurasi (kecuali Seksi 16 dengan GT). Validasi utama memakai 5-fold
+#    grouped dan 12 class-fold berulang.
 # 6. **Lingkungan CPU.** Ekstraksi fitur berjalan di CPU; satu backbone
 #    (dinov2_vitb14) dilewati karena terlalu lambat. Detail di `ISSUES.md`.
 #
@@ -38,10 +42,10 @@ print(f"Python {platform.python_version()} | numpy {np.__version__} | "
       f"pandas {pd.__version__} | sklearn {sklearn.__version__} | torch {torch.__version__}")
 print(f"Backbone final : {RUNTIME['space']['backbone']}")
 print(f"PCA final      : dim={RUNTIME['space']['dim']}, whiten={RUNTIME['space']['whiten']}")
-print(f"Linkage        : {LINKAGE_FINAL}")
 print(f"Threshold      : formula {RUNTIME['threshold_meta']['formula']} "
       f"{RUNTIME['threshold_meta']['params']}")
-print(f"Node aktif     : {len(RUNTIME['active_ids'])} / {len(RUNTIME['nodes'])}")
+print(f"Rute taksonomi : {RUNTIME['route_space']['backbone']} k={RUNTIME['route_k']} "
+      f"alpha={RUNTIME['route_alpha']} | {len(RUNTIME['taxonomy'].nodes)} node taksonomi")
 
 # Cek predict_image pada satu gambar test (memuat artefak dari disk sendiri).
 try:
@@ -60,7 +64,9 @@ _required = [
     "outputs/cache/meta.pkl", "outputs/cache/splits.json",
     "outputs/cache/Z_train.npy", "outputs/cache/Z_test.npy",
     "outputs/artifacts/space_final.joblib", "outputs/artifacts/tree.json",
-    "outputs/artifacts/node_thresholds.json", "configs/hierarchy_labels.json",
+    "outputs/artifacts/node_thresholds.json", "outputs/artifacts/taxonomy_tree.json",
+    "outputs/artifacts/route_prototypes.npy", "outputs/artifacts/route_space.json",
+    "configs/taxonomy.json",
     "outputs/results_test.csv", "outputs/summary_by_level.csv",
     "outputs/config.json",
 ]
@@ -83,7 +89,8 @@ _n_ok = int(_audit.ada.sum())
 display(Markdown(
     f"**Temuan.** {_n_ok}/{len(_audit)} artefak wajib tersedia. Konfigurasi final: "
     f"backbone **{RUNTIME['space']['backbone']}**, **{'tanpa PCA' if RUNTIME['space']['dim'] is None else 'PCA '+str(RUNTIME['space']['dim'])}**, "
-    f"linkage **{LINKAGE_FINAL}**, threshold **formula {RUNTIME['threshold_meta']['formula']}**. "
+    f"threshold **formula {RUNTIME['threshold_meta']['formula']}**, rute taksonomi "
+    f"**{RUNTIME['route_space']['backbone']}** (k={RUNTIME['route_k']}, alpha={RUNTIME['route_alpha']:g}). "
     f"Inferensi satu gambar via `predict_image` berjalan. Batasan utama: proxy pseudo-unknown, "
     f"observasi test tanpa label, dan backbone beku."
 ))

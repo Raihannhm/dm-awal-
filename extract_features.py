@@ -141,6 +141,10 @@ def load_meta():
     if not META.exists():
         raise SystemExit("meta.pkl tidak ada. Jalankan Seksi 1 notebook dulu.")
     df = pd.read_pickle(META)
+    # meta.pkl bisa berasal dari mesin lain: susun ulang path dari image_id.
+    from hosr.data import find_dataset
+    data_dir = find_dataset(ROOT)
+    df["path"] = [str(data_dir / iid) for iid in df["image_id"]]
     train = df[df.split == "train"].reset_index(drop=True)
     test = df[df.split == "test"].reset_index(drop=True)
     return train, test

@@ -1,0 +1,10 @@
+node_id,label,n_anggota,konsistensi,anggota_salah_label
+116,Vertebrata,49,0.9387755102040817,"jellyfish, octopus, squid"
+70,Vertebrata,3,1.0,
+89,Burung,3,1.0,
+88,Serangga,3,1.0,
+96,Burung,4,1.0,
+102,Vertebrata,4,1.0,
+106,Invertebrata,7,1.0,
+92,Serangga,3,1.0,
+113,Mamalia,29,1.0,

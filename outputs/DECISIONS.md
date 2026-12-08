@@ -42,3 +42,16 @@
 - Protokol class-fold menjadi **12 fold berulang** (18 held/fold, 15-20 dijaga) dengan jaminan setiap kelas pernah menjadi unknown minimal sekali.
 - Tabel D memakai 300 gambar **OOD sintetis** (noise/texture/blocks) karena CIFAR tidak tersedia lokal; dicatat sebagai probe sanity, bukan OOD nyata.
 - Evaluasi GT (Seksi 16) memetakan test ke `animals/` lewat **MD5 isi berkas**; 2323/2323 test terpetakan, 0 tumpang tindih MD5 dengan train. Tidak ada tuning setelah melihat GT.
+
+## Revisi: rute taksonomi sebagai metode utama (branch `refactor/taxonomy-routing`)
+- **Masalah**: nama kelompok dari pohon clustering tidak cocok dengan taksonomi. Contoh: node #116 dilabeli "Vertebrata" (purity 0.94) padahal memuat ubur-ubur/gurita/cumi, sehingga bintang laut ikut berlabel Vertebrata. Hanya 10/119 node yang aktif, dan tingkat sub-kelompok tidak pernah dipakai. Rincian ada di `tables/clustering_label_consistency.csv`.
+- **Keputusan**: label kelompok untuk gambar yang tidak lolos leaf kini diambil dari **pohon taksonomi asli** (`configs/taxonomy.json`: Hewan → Vertebrata/Invertebrata → coarse_group → subgroup → spesies) lewat voting k prototipe terdekat. Tingkat diperiksa dari yang paling spesifik, dan tingkat pertama dengan porsi suara ≥ α yang menang.
+- **Backbone rute = clip_vitb16.** Di leave-one-class-out (M6, `tables/route_backbone_comparison.csv`), skor tepat CLIP 0.878, dinov2_vits14 0.833, dan bioclip2 0.799. Leaf tetap memakai dinov2_vits14.
+- **k=3, α=0.7** dipilih otomatis lewat 12 class-fold (`tables/route_calibration_grid.csv`) dengan aturan: salah cabang ≤ 5%, lalu nilai tepat maksimum. GT tidak dipakai untuk tuning.
+- **Aturan OOD**: `d_root > tau_root` (sebelumnya OOD berasal dari jalur pohon clustering). Threshold leaf dan root tetap dikalibrasi lewat pohon clustering di Seksi 8, jadi angka leaf dan mislabel tidak berubah.
+- **Tidak ada fine-tuning**; semua backbone tetap beku.
+- **Asal taksonomi**: tabel 60 kelas dipindahkan apa adanya dari kode lama ke config. Tingkat atasnya Linnaean, sedangkan sebagian sub-kelompok bersifat pragmatis (Ungulata, Rodentia_Insektivora, Mamalia_Laut, Burung_Lain). Peta 30 kelas unknown (`configs/gt_unknown_taxonomy.json`) disusun dari pengetahuan umum dan belum dicek ke basis data taksonomi. Kelas bat, hare, dan elephant cukup sampai Mamalia, seal boleh Karnivora atau Mamalia_Laut, dan crab masuk Krustasea.
+- **Hasil proxy** (pseudo-unknown): tepat 0.677 dibanding 0.276 pada pohon lama, dan salah cabang 0.048 dibanding 0.590. HA pada pohon taksonomi 0.852.
+- **Hasil GT** (Seksi 16, unknown nyata): tepat 0.833 dibanding 0.739, salah cabang 0.036 dibanding 0.089, root 0.082 dibanding 0.123, mislabel tetap 0.049. Leaf known 0.805 (tidak berubah).
+- Prediksi pipeline lama dibekukan di `outputs/baseline/results_test_clustering_tree.csv` sebagai pembanding.
+- Margin 0.05 (Seksi 13) kini disimpan di `node_thresholds.json`, sehingga `predict_image` memakai aturan yang sama dengan `results_test.csv`.

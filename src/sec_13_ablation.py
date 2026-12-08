@@ -1,12 +1,15 @@
 # %% [markdown]
 # ## Seksi 13 - Studi Ablasi (A1-A5)
 #
-# Ringkasan lima ablasi yang dijanjikan:
+# Ringkasan ablasi:
 # - **A1** backbone (M1-M5, skor komposit)
 # - **A2** dimensi PCA + whitening
-# - **A3** metode linkage hierarki
+# - **A3** metode linkage pohon clustering
 # - **A4** formula adaptive threshold
 # - **A5** aturan margin leaf (top1-top2)
+# - **A6** centering fitur
+# - **A7** penentu kelompok: pohon clustering lama vs rute taksonomi
+# - **A8** backbone rute taksonomi (M6)
 #
 # A5 dijalankan di sini dengan protokol pseudo-unknown yang sama. Aturan margin
 # hanya dipakai bila menurunkan mislabeling **tanpa** menurunkan retention lebih
@@ -14,21 +17,21 @@
 
 # %%
 def _margin_metrics(m):
-    rs, ms, hs = [], [], []
+    """Retention known & mislabeling pseudo-unknown dengan aturan margin m."""
+    rs, ms = [], []
     for fe in fold_eval:
         pk = _pred_margin(fe["pack_k"], fe["tau"], fe["ood_idx"], m)
         pu = _pred_margin(fe["pack_u"], fe["tau"], fe["ood_idx"], m)
         rs.append(float(np.mean(pk == fe["pack_k"]["true_leaf"])))
         ms.append(float(np.mean(pu < fe["n_leaf"])))
-        hs.append(float(np.mean(1.0 - fe["distM"][pu, fe["pack_u"]["ideal"]] / fe["d_max"])))
-    return float(np.mean(rs)), float(np.mean(ms)), float(np.mean(hs))
+    return float(np.mean(rs)), float(np.mean(ms))
 
 
-base_ret, base_mis, base_ha = _margin_metrics(None)
-margin_rows = [{"margin": 0.0, "retention": base_ret, "mislabeling": base_mis, "HA": base_ha}]
+base_ret, base_mis = _margin_metrics(None)
+margin_rows = [{"margin": 0.0, "retention": base_ret, "mislabeling": base_mis}]
 for m in [0.05, 0.10, 0.20]:
-    r, mi, h = _margin_metrics(m)
-    margin_rows.append({"margin": m, "retention": r, "mislabeling": mi, "HA": h})
+    r, mi = _margin_metrics(m)
+    margin_rows.append({"margin": m, "retention": r, "mislabeling": mi})
 margin_df = pd.DataFrame(margin_rows)
 display(margin_df.round(4))
 
@@ -42,12 +45,18 @@ else:
     MARGIN_FINAL = None
 print(f"MARGIN_FINAL = {MARGIN_FINAL}")
 CFG["MARGIN_FINAL"] = MARGIN_FINAL
+# Simpan ke artefak agar predict_image memakai aturan yang sama.
+node_thresholds["margin"] = MARGIN_FINAL
+save_json(node_thresholds, Path(CFG["ARTIFACT_DIR"]) / "node_thresholds.json")
+RUNTIME["margin"] = MARGIN_FINAL
 
 # %%
 # Jika margin dipakai, perbarui results_test.csv & summary agar konsisten.
 if MARGIN_FINAL is not None:
-    _margin_preds = [predict_hierarchical(z, RUNTIME, margin=MARGIN_FINAL) for z in Z_test]
-    test_pred_df = export_results(_margin_preds, test_df, tag="margin diterapkan")
+    _test_results = predict_batch(Z_test, R_test, RUNTIME)
+    export_results(_test_results, test_df, tag="margin diterapkan")
+    test_pred_df = pd.DataFrame(_test_results)
+    test_pred_df.insert(0, "image_id", test_df.image_id.values)
     test_pred_df.to_pickle(Path(CFG["CACHE_DIR"]) / "test_predictions.pkl")
     print("results_test.csv diperbarui dengan aturan margin.")
 else:
@@ -107,10 +116,19 @@ for _, r in best_per_formula.iterrows():
                 "metric": "HA", "value": float(r["HA"])})
 for _, r in margin_df.iterrows():
     sett = "tanpa margin" if r["margin"] == 0 else f"margin={r['margin']}"
-    for met in ["retention", "mislabeling", "HA"]:
+    for met in ["retention", "mislabeling"]:
         abl.append({"ablation": "A5_margin", "setting": sett,
                     "metric": met, "value": float(r[met])})
 abl.extend(_center_df.to_dict("records"))
+for _, r in C.iterrows():
+    abl.append({"ablation": "A7_penentu_kelompok", "setting": "rute taksonomi",
+                "metric": r["hasil"], "value": float(r["proporsi"])})
+    abl.append({"ablation": "A7_penentu_kelompok", "setting": "pohon clustering lama",
+                "metric": r["hasil"], "value": float(r["proporsi_pohon_lama"])})
+for _, r in route_bb_df.iterrows():
+    for met in ["M6_rute_tepat", "M6_rute_salah", "M6_rute_root"]:
+        abl.append({"ablation": "A8_backbone_rute", "setting": r["backbone"],
+                    "metric": met, "value": float(r[met])})
 abl_df = pd.DataFrame(abl)
 abl_df.to_csv(Path(CFG["TABLE_DIR"]) / "ablation_summary.csv", index=False)
 
@@ -127,6 +145,11 @@ display(pd.DataFrame([
      "alasan": f"retention {best.retention:.3f}, mislabel {best.mislabel:.3f}, HA {best.HA:.3f}"},
     {"ablasi": "A5 margin", "pemenang": ("tanpa margin" if MARGIN_FINAL is None else f"margin {MARGIN_FINAL}"),
      "alasan": f"retention {base_ret:.3f}, mislabel {base_mis:.3f}"},
+    {"ablasi": "A7 penentu kelompok", "pemenang": "rute taksonomi",
+     "alasan": (f"tepat {C.set_index('hasil').loc['tepat', 'proporsi']:.3f} vs "
+                f"{C.set_index('hasil').loc['tepat', 'proporsi_pohon_lama']:.3f} (pohon lama)")},
+    {"ablasi": "A8 backbone rute", "pemenang": ROUTE_BACKBONE,
+     "alasan": f"M6 tepat {route_bb_df.iloc[0]['M6_rute_tepat']:.3f}"},
 ]))
 
 # %% [markdown]
@@ -135,15 +158,17 @@ display(pd.DataFrame([
 # Setiap pilihan metode punya dukungan metrik, bukan sekadar asumsi. Backbone
 # terbaik unggul pada HA/ARI; tanpa PCA memberi trade-off terbaik antara M2,
 # ARI, dan M5; linkage terpilih konsisten dengan struktur taksonomi; formula
-# threshold terpilih memenuhi kendala retention; dan aturan margin hanya
-# diterapkan bila benar-benar menurunkan mislabeling tanpa merusak retention.
+# threshold terpilih memenuhi kendala retention; aturan margin hanya
+# diterapkan bila benar-benar menurunkan mislabeling tanpa merusak retention;
+# dan rute taksonomi mengalahkan pohon clustering dalam menempatkan unknown.
 
 # %%
 display(Markdown(
     f"**Temuan.** Pemenang: backbone **{BACKBONE_FINAL}**, "
     f"**{'tanpa PCA' if PCA_DIM is None else f'PCA {PCA_DIM}'}**"
     f"{' + whitening' if PCA_WHITEN else ''}, linkage **{LINKAGE_FINAL}**, "
-    f"threshold **formula {FORMULA_FINAL}**. Aturan margin: "
+    f"threshold **formula {FORMULA_FINAL}**, rute **{ROUTE_BACKBONE}** "
+    f"(k={ROUTE_K}, alpha={ROUTE_ALPHA:g}). Aturan margin: "
     f"**{'dipakai margin '+format(MARGIN_FINAL,'g') if MARGIN_FINAL is not None else 'tidak dipakai'}** "
     f"(baseline retention {base_ret:.3f}, mislabel {base_mis:.3f}). "
     f"Tabel lengkap: `outputs/tables/ablation_summary.csv`."
