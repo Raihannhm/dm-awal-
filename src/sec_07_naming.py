@@ -198,10 +198,13 @@ ax.set_yticklabels([CLASSES[i] for i in _order], fontsize=9)
 for tick, leaf_id in zip(ax.get_yticklabels(), _order):
     tick.set_color(grp_colors.get(COARSE.get(CLASSES[leaf_id]), "#222222"))
     tick.set_fontsize(9)
-ax.invert_xaxis()
-ax.set_title(f"Dendrogram Hierarki 60 Kelas (linkage={LINKAGE_FINAL}) - "
-             f"label sub-cluster aktif (draft taksonomi)", fontsize=14, pad=12)
-ax.set_xlabel("Jarak cosine (merge distance)", fontsize=11)
+# Daun (jarak 0) di kiri, menempel ke nama kelas; root di kanan.
+ax.set_xlim(left=-0.005)
+ax.set_title(f"POHON CLUSTERING LAMA (linkage={LINKAGE_FINAL}) - hanya analisis, tidak dipakai "
+             f"memberi label\nBaca dari nama kelas ke kanan: makin cepat dua cabang "
+             f"menyatu, makin mirip fiturnya", fontsize=14, pad=12)
+ax.set_xlabel("Jarak cosine saat dua cabang menyatu  (kiri = mirip, kanan = berbeda) →",
+              fontsize=11)
 ax.set_ylabel("Kelas (leaf)", fontsize=11)
 ax.grid(axis="x", alpha=0.25)
 handles = [plt.Rectangle((0, 0), 1, 1, color=grp_colors[g]) for g in grp_colors]

@@ -235,6 +235,69 @@ display(_tax_nodes.sort_values(["tingkat", "n_kelas"], ascending=[True, False])
         .reset_index(drop=True))
 
 # %%
+# Gambar pohon taksonomi (pohon yang DIPAKAI untuk memberi label kelompok).
+# Kiri = umum (Hewan), kanan = spesies. Kotak = label yang bisa keluar sebagai
+# prediksi sub_cluster untuk gambar unknown.
+_coarse_list = sorted({n.label for n in TAXO.nodes if n.level == "coarse_group"})
+_tax_col = {g: c for g, c in zip(_coarse_list, plt.cm.tab10.colors)}
+
+
+def _coarse_of(nid):
+    for x in TAXO.path_to_root(nid):
+        if TAXO.nodes[x].level == "coarse_group":
+            return TAXO.nodes[x].label
+    return None
+
+
+_ty, _tx, _leaf_rows = {}, {}, []
+
+
+def _place(nid):
+    nd = TAXO.nodes[nid]
+    kids = sorted(nd.children_ids, key=lambda c: (TAXO.nodes[c].is_leaf, TAXO.nodes[c].label))
+    if nd.is_leaf:
+        _ty[nid] = len(_leaf_rows); _tx[nid] = TAXO.height
+        _leaf_rows.append(nid)
+    else:
+        for c in kids:
+            _place(c)
+        _ty[nid] = (min(_ty[c] for c in kids) + max(_ty[c] for c in kids)) / 2
+        _tx[nid] = nd.depth
+
+
+_place(TAXO.root_id)
+fig, ax = plt.subplots(figsize=(14, 20))
+for nd in TAXO.nodes:
+    if nd.parent_id is None:
+        continue
+    col = _tax_col.get(_coarse_of(nd.node_id), "#777777")
+    px, py = _tx[nd.parent_id], _ty[nd.parent_id]
+    ax.plot([px, px, _tx[nd.node_id]], [py, _ty[nd.node_id], _ty[nd.node_id]], color=col, lw=1.4)
+for nd in TAXO.nodes:
+    col = _tax_col.get(_coarse_of(nd.node_id), "#555555")
+    if nd.is_leaf:
+        ax.text(_tx[nd.node_id] + 0.05, _ty[nd.node_id], nd.label, va="center",
+                fontsize=9, color=col)
+    else:
+        ax.text(_tx[nd.node_id], _ty[nd.node_id], f" {nd.label} ", va="center", ha="center",
+                fontsize=9 if nd.level != "root" else 11, fontweight="bold",
+                bbox=dict(boxstyle="round,pad=0.3", fc="white", ec=col, lw=1.4))
+ax.set_xticks(range(TAXO.height + 1))
+ax.set_xticklabels(["root", "vertebrata /\ninvertebrata", "kelompok", "sub-kelompok",
+                    "spesies\n(known)"], fontsize=10)
+ax.set_xlim(-0.4, TAXO.height + 0.9)
+ax.set_ylim(len(_leaf_rows) - 0.5, -0.5)
+ax.set_yticks([])
+for side in ["top", "right", "left"]:
+    ax.spines[side].set_visible(False)
+ax.grid(axis="x", alpha=0.2)
+ax.set_title("POHON TAKSONOMI (dipakai untuk label kelompok)\nUnknown diberi label kotak "
+             "paling kanan yang disepakati tetangga terdekatnya", fontsize=14, pad=12)
+fig.tight_layout()
+fig.savefig(Path(CFG["FIG_DIR"]) / "taxonomy_tree.png", bbox_inches="tight")
+plt.show()
+
+# %%
 # Ringkasan struktur: kedalaman dan ukuran cluster besar.
 _summary = pd.DataFrame([{
     "kedalaman_maks": max(n["depth"] for n in tree_nodes),
