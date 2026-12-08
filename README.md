@@ -23,11 +23,18 @@ foto ─► fitur DINOv2 ViT-S/14 (beku) ─► dekat salah satu dari 60 spesies
                                     tingkat pertama dengan suara ≥ alpha ─► "Karnivora"
                                     tidak ada yang sepakat ─► "Hewan"
 ```
-Threshold leaf/root dan parameter rute (`k`, `alpha`) dikalibrasi dari train
-lewat 12 class-fold *pseudo-unknown*; gambar yang dipakai mengukur retention
-tidak ikut membangun prototipe. Data GT hanya dipakai di Seksi 15 untuk evaluasi.
+Leaf: tiap kelas diwakili `k` prototipe KMeans (modul clustering); threshold
+per kelas = `mean + gamma x std` jarak out-of-fold sampel kelas itu ke
+prototipenya (deteksi anomali z-score). `k` dan `gamma` dipilih lewat 12
+class-fold *pseudo-unknown* (retention >= 0.85, lalu mislabel minimum);
+threshold root dan parameter rute (`k`, `alpha`) juga dikalibrasi dari train.
+Gambar yang dipakai mengukur retention tidak ikut membangun prototipe. Data GT
+hanya dipakai di Seksi 14 untuk evaluasi.
 
 ## Seksi notebook (`src/sec_*.py`)
+Semua kode ada di notebook: fungsi bantu ditulis di seksi tempat fungsi itu
+pertama kali dipakai (sel "Fungsi bantu").
+
 | No | Isi |
 |---|---|
 | 0 | setup, seed, konfigurasi |
@@ -35,40 +42,38 @@ tidak ikut membangun prototipe. Data GT hanya dipakai di Seksi 15 untuk evaluasi
 | 2 | EDA & deteksi duplikat (MD5 + pHash) |
 | 3 | desain validasi: 5-fold grouped, 12 class-fold (fit/probe/unknown) |
 | 4 | validasi cache fitur multi-backbone |
-| 5 | pilih backbone leaf (M1-M3), ablation PCA, pilih backbone rute (M6) |
-| 6 | pohon taksonomi + gambar |
-| 7 | kalibrasi threshold leaf/root + rute taksonomi |
+| 5 | pilih backbone leaf (M1-M3), tanpa PCA |
+| 6 | pohon taksonomi + gambar, pilih backbone rute (M6) |
+| 7 | kalibrasi threshold leaf (k x gamma), root, dan rute taksonomi |
 | 8 | prediksi & `predict_image` |
-| 9 | evaluasi Tabel A-E (proxy) |
+| 9 | evaluasi Tabel A-E (proxy nested, CIFAR-10 non-hewan) |
 | 10 | visualisasi |
 | 11 | export `results_test.csv`, `config.json` |
-| 12 | ablasi A1-A7 |
-| 13 | diskusi, batasan, audit artefak |
-| 14 | ringkasan + `FINAL_REPORT.md` |
-| 15 | evaluasi ground truth (30 unknown nyata) |
+| 12 | ablasi A1-A4 (satu tabel) |
+| 13 | diskusi, batasan, ringkasan + `FINAL_REPORT.md` |
+| 14 | evaluasi ground truth (30 unknown nyata) |
 
 ## Struktur folder
 ```
 src/                  seksi notebook (format percent)
 build_notebook.py     rakit src/ -> notebook_hosr.ipynb (+ --execute)
-hosr/                 helper: data, splits, features, openset, taxonomy, io
-extract_features.py   ekstraksi fitur per backbone -> outputs/cache/features/
+extract_features.py   ekstraksi fitur per backbone -> outputs/cache/features/ (mandiri)
 configs/taxonomy.json            taksonomi 60 kelas known (dipakai inferensi)
-configs/gt_unknown_taxonomy.json taksonomi 30 kelas unknown (hanya Seksi 15)
+configs/gt_unknown_taxonomy.json taksonomi 30 kelas unknown (hanya Seksi 14)
 scripts/check_gt_taxonomy_gbif.py cek taksonomi unknown ke GBIF -> outputs/tables/gt_taxonomy_gbif_check.csv
 outputs/artifacts/    semua yang dibutuhkan predict_image
 outputs/tables, figures/  hasil tiap seksi
 outputs/baseline/     hasil metode lama (pohon clustering) sebagai pembanding
-tests/                pytest
+tests/                pytest (memuat fungsi bantu langsung dari src/ lewat ast)
 ```
 
 ## Menjalankan
 ```bash
 python -m venv .venv && .venv/bin/pip install -r requirements.txt
 # data: data/train/<kelas>/*.jpg dan data/test/*.jpg (dataset Kaggle)
-# GT (khusus Seksi 15): animals/<kelas>/*.jpg dari "Animal Image Dataset 90 different animals"
+# GT (khusus Seksi 14): animals/<kelas>/*.jpg dari "Animal Image Dataset 90 different animals"
 # OOD nyata (Tabel D): outputs/cache/cifar/cifar-10-python.tar.gz (CIFAR-10 versi python;
-#   batch dicek MD5 resmi; bila tidak ada, Tabel D hanya memakai probe sintetis)
+#   batch dicek MD5 resmi; bila tidak ada, Tabel D dilewati)
 python extract_features.py            # hanya bila cache fitur belum ada
 MPLBACKEND=Agg python build_notebook.py --execute   # -> notebook_hosr_executed.ipynb
 python -m pytest -q tests

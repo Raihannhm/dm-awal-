@@ -96,7 +96,7 @@
     ],
     "image_id": "test/0009fc27d9.jpg",
     "split": "test",
-    "true_class": null
+    "true_class": NaN
   },
   {
     "distance": 0.5683716535568237,
@@ -114,7 +114,7 @@
     ],
     "image_id": "test/4d02dfebb4.jpg",
     "split": "test",
-    "true_class": null
+    "true_class": NaN
   },
   {
     "distance": 0.25249671936035156,

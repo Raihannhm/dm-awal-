@@ -1,5 +1,5 @@
 # %% [markdown]
-# ## Seksi 6 - Pohon Taksonomi
+# ## Seksi 6 - Pohon Taksonomi & Ruang Rute
 #
 # Label kelompok untuk gambar yang tidak dikenali diambil dari **pohon
 # taksonomi biologis** yang dibangun langsung dari `configs/taxonomy.json`:
@@ -11,24 +11,112 @@
 # kelompok yang keluar pasti benar secara biologis bagi anggotanya.
 # Sub-kelompok yang namanya sama dengan kelompoknya (mis. Serangga, Ikan,
 # Reptil) tidak dibuat node terpisah. Pohon disimpan ke
-# `outputs/artifacts/taxonomy_tree.json` untuk inferensi.
+# `outputs/artifacts/taxonomy_tree.json`.
+#
+# **Rute taksonomi** (dipakai untuk gambar yang tidak lolos leaf): ambil `k`
+# prototipe kelas known paling mirip, beri suara berbobot kemiripan, lalu
+# periksa tingkat dari yang paling spesifik (sub-kelompok → kelompok →
+# vertebrata/invertebrata). Tingkat pertama dengan porsi suara >= `alpha`
+# menjadi label; bila tidak ada, label = "Hewan". Ini voting k-tetangga
+# terdekat (modul klasifikasi) di atas hierarki.
 
 # %%
-taxonomy_tree_json = {
-    "source": "configs/taxonomy.json",
-    "root_id": TAXO.root_id,
-    "out_of_domain_label": TAXO.out_label,
-    "nodes": [{"node_id": n.node_id, "label": n.label, "level": n.level,
-               "parent_id": n.parent_id, "depth": n.depth,
-               "children_ids": list(n.children_ids), "member_classes": list(n.member_classes)}
-              for n in TAXO.nodes],
-}
-save_json(taxonomy_tree_json, Path(CFG["ARTIFACT_DIR"]) / "taxonomy_tree.json")
+# Fungsi bantu: bangun pohon taksonomi dari config.
+from types import SimpleNamespace
 
+
+def build_taxonomy(tax_cfg):
+    """Pohon (SimpleNamespace): nodes[i] punya node_id, label, level, parent_id,
+    depth, member_classes, children_ids. Juga leaf_of, node_of_label, route_labels."""
+    vs_label = tax_cfg["label_vertebrate_status"]
+    entries = sorted(tax_cfg["classes"].items())
+    nodes, child_of = [], {}
+
+    def add_node(parent, label, level, members):
+        node = SimpleNamespace(node_id=len(nodes), label=label, level=level, parent_id=parent,
+                               depth=0 if parent is None else nodes[parent].depth + 1,
+                               member_classes=members, children_ids=[])
+        nodes.append(node)
+        if parent is not None:
+            nodes[parent].children_ids.append(node.node_id)
+        return node.node_id
+
+    def child(parent, label, level):
+        if (parent, label) not in child_of:
+            child_of[(parent, label)] = add_node(parent, label, level, [])
+        return child_of[(parent, label)]
+
+    add_node(None, tax_cfg.get("root_label", "Hewan"), "root", [c for c, _ in entries])
+    leaf_of = {}
+    for cls, info in entries:
+        parent = child(0, vs_label[info["vertebrate_status"]], "vertebrate_status")
+        parent = child(parent, info["coarse_group"], "coarse_group")
+        if info["subgroup"] != info["coarse_group"]:
+            parent = child(parent, info["subgroup"], "subgroup")
+        leaf_of[cls] = add_node(parent, cls, "leaf", [cls])
+        while parent != 0:                       # catat kelas di semua nenek moyang
+            nodes[parent].member_classes.append(cls)
+            parent = nodes[parent].parent_id
+    node_of_label = {n.label: n.node_id for n in nodes if n.level != "leaf"}
+    assert len(node_of_label) == sum(n.level != "leaf" for n in nodes), "label internal harus unik"
+    return SimpleNamespace(
+        nodes=nodes, root_id=0, height=max(n.depth for n in nodes), classes=[c for c, _ in entries],
+        out_label=tax_cfg.get("out_of_domain_label", "Non-Hewan"), leaf_of=leaf_of,
+        node_of_label=node_of_label,
+        route_labels={c: (e["subgroup"], e["coarse_group"], vs_label[e["vertebrate_status"]])
+                      for c, e in entries})
+
+
+# %%
+# Fungsi bantu: navigasi pohon dan rute voting k-tetangga.
+def path_to_root(tax, node_id):
+    """Daftar node dari ``node_id`` naik sampai root (inklusif)."""
+    path = []
+    while node_id is not None:
+        path.append(int(node_id))
+        node_id = tax.nodes[node_id].parent_id
+    return path
+
+
+def ancestor_labels(tax, class_name):
+    """Label nenek moyang (tanpa root) sebuah kelas known, spesifik -> umum."""
+    return [tax.nodes[x].label for x in path_to_root(tax, tax.leaf_of[class_name])[1:-1]]
+
+
+def route_taxonomy(tax, sims, known_classes, k=5, alpha=0.6):
+    """Rute voting: sims (n, len(known_classes)) = kemiripan cosine ke prototipe.
+
+    Mengembalikan (node_ids, shares): node taksonomi tingkat paling spesifik
+    yang porsi suaranya >= alpha (atau root), dan porsi suara itu (NaN di root).
+    """
+    sims = np.atleast_2d(np.asarray(sims, dtype=np.float64))
+    top = np.argsort(-sims, axis=1)[:, :min(k, sims.shape[1])]
+    nodes = np.full(len(sims), tax.root_id, dtype=int)
+    shares = np.full(len(sims), np.nan)
+    for i, neighbors in enumerate(top):
+        weights = np.maximum(sims[i, neighbors], 0.0) + 1e-9
+        weights = weights / weights.sum()
+        for level in range(3):          # sub-kelompok -> kelompok -> vertebrata/invertebrata
+            votes = {}
+            for j, w in zip(neighbors, weights):
+                label = tax.route_labels[known_classes[j]][level]
+                votes[label] = votes.get(label, 0.0) + w
+            label, share = max(votes.items(), key=lambda kv: kv[1])
+            if share >= alpha:
+                nodes[i], shares[i] = tax.node_of_label[label], share
+                break
+    return nodes, shares
+
+
+# %%
+TAXO = build_taxonomy(TAX_CFG)
+save_json({"source": "configs/taxonomy.json", "root_id": TAXO.root_id,
+           "out_of_domain_label": TAXO.out_label, "nodes": [vars(n) for n in TAXO.nodes]},
+          ART / "taxonomy_tree.json")
 tax_nodes_df = pd.DataFrame([{"node_id": n.node_id, "tingkat": n.level, "label": n.label,
                               "n_spesies": len(n.member_classes)}
-                             for n in TAXO.nodes if not n.is_leaf])
-print(f"Pohon taksonomi: {len(TAXO.nodes)} node ({len(tax_nodes_df)} node internal, "
+                             for n in TAXO.nodes if n.level != "leaf"])
+print(f"Pohon taksonomi: {len(TAXO.nodes)} node ({len(tax_nodes_df)} internal, "
       f"{len(TAXO.leaf_of)} spesies), kedalaman {TAXO.height}.")
 display(tax_nodes_df.sort_values(["tingkat", "n_spesies"], ascending=[True, False])
         .reset_index(drop=True))
@@ -42,79 +130,106 @@ display(tax_nodes_df.sort_values(["tingkat", "n_spesies"], ascending=[True, Fals
 # bila tidak ada kesepakatan ia naik ke kotak di kirinya, sampai "Hewan".
 
 # %%
-# Gambar pohon taksonomi (pohon yang DIPAKAI untuk memberi label kelompok).
-# Kiri = umum (Hewan), kanan = spesies. Kotak = label yang bisa keluar sebagai
-# prediksi sub_cluster untuk gambar unknown.
-_coarse_list = sorted({n.label for n in TAXO.nodes if n.level == "coarse_group"})
-_tax_col = {g: c for g, c in zip(_coarse_list, plt.cm.tab10.colors)}
+# Tata letak: daun berurutan dari atas, node internal di tengah anak-anaknya.
+def tree_layout(tax):
+    x_pos, y_pos, leaf_order = {}, {}, []
 
-
-def _coarse_of(nid):
-    for x in TAXO.path_to_root(nid):
-        if TAXO.nodes[x].level == "coarse_group":
-            return TAXO.nodes[x].label
-    return None
-
-
-_ty, _tx, _leaf_rows = {}, {}, []
-
-
-def _place(nid):
-    nd = TAXO.nodes[nid]
-    kids = sorted(nd.children_ids, key=lambda c: (TAXO.nodes[c].is_leaf, TAXO.nodes[c].label))
-    if nd.is_leaf:
-        _ty[nid] = len(_leaf_rows); _tx[nid] = TAXO.height
-        _leaf_rows.append(nid)
-    else:
+    def place(node_id):
+        node = tax.nodes[node_id]
+        if node.level == "leaf":
+            x_pos[node_id], y_pos[node_id] = tax.height, len(leaf_order)
+            leaf_order.append(node_id)
+            return
+        kids = sorted(node.children_ids,
+                      key=lambda c: (tax.nodes[c].level == "leaf", tax.nodes[c].label))
         for c in kids:
-            _place(c)
-        _ty[nid] = (min(_ty[c] for c in kids) + max(_ty[c] for c in kids)) / 2
-        _tx[nid] = nd.depth
+            place(c)
+        x_pos[node_id] = node.depth
+        y_pos[node_id] = (min(y_pos[c] for c in kids) + max(y_pos[c] for c in kids)) / 2
+
+    place(tax.root_id)
+    return x_pos, y_pos, len(leaf_order)
 
 
-_place(TAXO.root_id)
+def coarse_group_of(tax, node_id):
+    return next((tax.nodes[x].label for x in path_to_root(tax, node_id)
+                 if tax.nodes[x].level == "coarse_group"), None)
+
+
+# %%
+x_pos, y_pos, n_leaves = tree_layout(TAXO)
+coarse_color = dict(zip(sorted(n.label for n in TAXO.nodes if n.level == "coarse_group"),
+                        plt.cm.tab10.colors))
 fig, ax = plt.subplots(figsize=(14, 20))
-for nd in TAXO.nodes:
-    if nd.parent_id is None:
-        continue
-    col = _tax_col.get(_coarse_of(nd.node_id), "#777777")
-    px, py = _tx[nd.parent_id], _ty[nd.parent_id]
-    ax.plot([px, px, _tx[nd.node_id]], [py, _ty[nd.node_id], _ty[nd.node_id]], color=col, lw=1.4)
-for nd in TAXO.nodes:
-    col = _tax_col.get(_coarse_of(nd.node_id), "#555555")
-    if nd.is_leaf:
-        ax.text(_tx[nd.node_id] + 0.05, _ty[nd.node_id], nd.label, va="center",
-                fontsize=9, color=col)
+for node in TAXO.nodes:
+    color = coarse_color.get(coarse_group_of(TAXO, node.node_id), "#777777")
+    if node.parent_id is not None:
+        px, py = x_pos[node.parent_id], y_pos[node.parent_id]
+        ax.plot([px, px, x_pos[node.node_id]], [py, y_pos[node.node_id], y_pos[node.node_id]],
+                color=color, lw=1.4)
+    if node.level == "leaf":
+        ax.text(x_pos[node.node_id] + 0.05, y_pos[node.node_id], node.label, va="center",
+                fontsize=9, color=color)
     else:
-        ax.text(_tx[nd.node_id], _ty[nd.node_id], f" {nd.label} ", va="center", ha="center",
-                fontsize=9 if nd.level != "root" else 11, fontweight="bold",
-                bbox=dict(boxstyle="round,pad=0.3", fc="white", ec=col, lw=1.4))
-ax.set_xticks(range(TAXO.height + 1))
-ax.set_xticklabels(["root", "vertebrata /\ninvertebrata", "kelompok", "sub-kelompok",
-                    "spesies\n(known)"], fontsize=10)
-ax.set_xlim(-0.4, TAXO.height + 0.9)
-ax.set_ylim(len(_leaf_rows) - 0.5, -0.5)
-ax.set_yticks([])
+        ax.text(x_pos[node.node_id], y_pos[node.node_id], f" {node.label} ", va="center",
+                ha="center", fontsize=11 if node.level == "root" else 9, fontweight="bold",
+                bbox=dict(boxstyle="round,pad=0.3", fc="white", ec=color, lw=1.4), zorder=3)
+ax.set_xticks(range(TAXO.height + 1), ["root", "vertebrata /\ninvertebrata", "kelompok",
+                                       "sub-kelompok", "spesies\n(known)"])
+ax.set_xlim(-0.4, TAXO.height + 0.9); ax.set_ylim(n_leaves - 0.5, -0.5); ax.set_yticks([])
 for side in ["top", "right", "left"]:
     ax.spines[side].set_visible(False)
-ax.grid(axis="x", alpha=0.2)
 ax.set_title("POHON TAKSONOMI (dipakai untuk label kelompok)\nUnknown diberi label kotak "
              "paling kanan yang disepakati tetangga terdekatnya", fontsize=14, pad=12)
-fig.tight_layout()
-fig.savefig(Path(CFG["FIG_DIR"]) / "taxonomy_tree.png", bbox_inches="tight")
+fig.tight_layout(); fig.savefig(FIG / "taxonomy_tree.png", bbox_inches="tight")
 plt.show()
 
+# %% [markdown]
+# ### 6.2 Ruang rute taksonomi (M6)
+#
+# Backbone untuk rute dipilih dengan **M6 leave-one-class-out**: setiap kelas
+# bergantian dianggap unknown (prototipenya dibuang), lalu dihitung proporsi
+# gambarnya yang dirute ke kelompok taksonomi yang **benar**. Hanya train
+# berlabel yang dipakai.
+
+# %%
+def route_loco_score(R, k=5, alpha=0.6):
+    """M6: rute leave-one-class-out pada fitur L2 sebuah backbone."""
+    P, _ = prototypes(R, labels, classes=CLASSES)
+    S = R @ P.T
+    outcomes = []
+    for j, c in enumerate(CLASSES):
+        known = CLASSES[:j] + CLASSES[j + 1:]
+        nodes, _ = route_taxonomy(TAXO, np.delete(S[labels == c], j, axis=1), known, k, alpha)
+        correct = set(ancestor_labels(TAXO, c))
+        outcomes += ["root" if n == TAXO.root_id else
+                     "tepat" if TAXO.nodes[n].label in correct else "salah" for n in nodes]
+    share = pd.Series(outcomes).value_counts(normalize=True)
+    return {f"M6_rute_{o}": float(share.get(o, 0)) for o in ["tepat", "salah", "root"]}
+
+
+route_bb_df = (pd.DataFrame([{"backbone": b, **route_loco_score(load_features(b)[0])}
+                             for b in BACKBONES_OK])
+               .sort_values(["M6_rute_tepat", "M6_rute_salah"], ascending=[False, True])
+               .reset_index(drop=True))
+route_bb_df.to_csv(TAB / "route_backbone_comparison.csv", index=False)
+ROUTE_BACKBONE = str(route_bb_df.backbone[0])
+display(route_bb_df.round(4))
+
+# %%
+# Ruang rute = fitur L2 backbone rute; prototipe kelas disimpan untuk inferensi.
+R_train, R_test = load_features(ROUTE_BACKBONE)
+P_route, _ = prototypes(R_train, labels, classes=CLASSES)
+np.save(ART / "route_prototypes.npy", P_route)
+save_json({"backbone": ROUTE_BACKBONE, "classes": CLASSES, "dim": int(R_train.shape[1])},
+          ART / "route_space.json")
+print(f"ROUTE_BACKBONE = {ROUTE_BACKBONE}; R_train {R_train.shape}, R_test {R_test.shape}")
 
 # %% [markdown]
 # ### Temuan Seksi 6
-
-# %%
-_n_level = tax_nodes_df.tingkat.value_counts()
-display(Markdown(
-    f"**Temuan.** Pohon taksonomi memiliki **{len(TAXO.nodes)}** node: "
-    f"{_n_level.get('vertebrate_status', 0)} status vertebrata, "
-    f"{_n_level.get('coarse_group', 0)} kelompok, {_n_level.get('subgroup', 0)} sub-kelompok, "
-    f"dan {len(TAXO.leaf_of)} spesies (kedalaman {TAXO.height}). Gambar unknown paling "
-    f"spesifik bisa dilabeli sub-kelompok; kelas unknown dari ordo yang tidak punya "
-    f"wakil known (mis. kelelawar) paling jauh dilabeli kelompoknya (Mamalia)."
-))
+#
+# Pohon taksonomi memiliki 81 node: 2 status vertebrata, 6 kelompok, 12
+# sub-kelompok, dan 60 spesies (kedalaman 4). Kelas unknown dari ordo tanpa
+# wakil known (mis. kelelawar) paling jauh dilabeli kelompoknya (Mamalia).
+# Ruang rute: **clip_vitb16** (M6 tepat 87,8%, salah cabang 7,5%), jauh di
+# atas dinov2_vits14 (83,3%) yang unggul untuk leaf.

@@ -1,15 +1,14 @@
 kelompok,metrik,nilai
 A closed-set,Accuracy (5-fold),0.9626596550908957
 A closed-set,Macro-F1 (5-fold),0.9619581038037358
-A proxy,Leaf retention (probe),0.8542388542388543
+A proxy,Leaf retention (probe),0.8528528528528528
 A proxy,LRR kelas (>=0.90),0.26666666666666666
-B proxy,Mislabeling,0.0758920612071834
+B proxy,Mislabeling,0.07389472432302895
 B proxy,AUROC,0.951152097852909
 B proxy,FPR95,0.2728359982460457
-C proxy,Hierarchical Appropriateness,0.8345150446915376
-C proxy,Unknown tepat,0.6288369179369389
+C proxy,Hierarchical Appropriateness,0.834750841407028
+C proxy,Unknown tepat,0.6304030068907914
 D non-hewan,Foto non-hewan nyata (CIFAR) ditolak,0.845
-D non-hewan,Non-hewan sintetis ditolak,0.97
 D non-hewan,Hewan pseudo-unknown ikut ditolak,0.06461790729919002
-E observasi,Test di leaf,0.00018290211734681112
+E observasi,Test di leaf,0.42488161859664225
 E observasi,Sanity probe leaf,0.98

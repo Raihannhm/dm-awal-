@@ -1,6 +1,6 @@
 hasil,jumlah,proporsi,status
-tepat,6023,0.6288369179369389,proxy nested class-fold
+tepat,6038,0.6304030068907914,proxy nested class-fold
 salah_cabang,457,0.047713510127375236,proxy nested class-fold
-terlalu_umum,1756,0.18333681353100856,proxy nested class-fold
-mislabel,723,0.0754854875756943,proxy nested class-fold
+terlalu_umum,1759,0.18365003132177907,proxy nested class-fold
+mislabel,705,0.0736061808310712,proxy nested class-fold
 ood,619,0.06462727082898309,proxy nested class-fold

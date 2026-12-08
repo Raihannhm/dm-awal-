@@ -10,122 +10,138 @@
 #    kelas sebagai *pseudo-unknown* (default 18), distratifikasi menurut
 #    `subgroup`. Karena berulang, kelas bisa menjadi unknown di beberapa fold;
 #    ini lebih menyerupai test nyata (30 unknown dari 90 kelas) daripada partisi
-#    disjoint 6-fold. Tiap fold dijamin punya subgroup yang masih berkerabat di
-#    known dan subgroup yang seluruhnya ditahan.
+#    disjoint. Tiap fold dijamin punya subgroup yang masih berkerabat di known
+#    dan subgroup yang seluruhnya ditahan.
 #
 #    Di dalam tiap class-fold, gambar kelas known dibagi lagi menjadi `fit`
 #    (membangun prototipe & threshold) dan `probe` (validasi grouped fold,
 #    hanya untuk mengukur retention). Dengan begitu retention diukur pada
-#    gambar yang tidak ikut membangun prototipe (`hosr.splits.class_fold_indices`).
+#    gambar yang tidak ikut membangun prototipe (`class_fold_indices`).
 #
 # Semua indeks disimpan di `outputs/cache/splits.json`. Label test tidak pernah
 # dipakai untuk menentukan apa pun.
 
 # %%
-grouped_splits = make_grouped_splits(train_df, train_df["dup_group"].values,
+# Fungsi bantu: 5-fold grouped dan indeks fit/probe/unknown satu class-fold.
+from sklearn.model_selection import StratifiedGroupKFold
+
+
+def make_grouped_splits(class_names, groups, n_splits=5, seed=42):
+    """5-fold stratified-grouped: grup duplikat tidak pernah terpecah."""
+    sgkf = StratifiedGroupKFold(n_splits=n_splits, shuffle=True, random_state=seed)
+    return [{"train_idx": tr.tolist(), "val_idx": va.tolist()}
+            for tr, va in sgkf.split(np.zeros(len(class_names)), class_names, groups=groups)]
+
+
+def class_fold_indices(fold, labels, grouped_splits):
+    """Indeks satu class-fold.
+
+    - ``fit``  : gambar kelas known untuk membangun prototipe/threshold.
+    - ``probe``: gambar kelas known yang DITAHAN dari ``fit`` (val grouped
+      fold ke-``fold % n``), hanya untuk mengukur retention.
+    - ``unk``  : seluruh gambar kelas yang ditahan (pseudo-unknown).
+    """
+    labels = np.asarray(labels)
+    known = list(fold["known_classes"])
+    is_known = np.isin(labels, known)
+    val = np.asarray(grouped_splits[fold["fold"] % len(grouped_splits)]["val_idx"])
+    probe = val[is_known[val]]
+    fit = np.setdiff1d(np.flatnonzero(is_known), probe)
+    unk = np.flatnonzero(np.isin(labels, fold["unknown_classes"]))
+    return known, fit, probe, unk
+
+
+# %%
+# Fungsi bantu: class-fold berulang dengan stratifikasi subgroup.
+import random
+
+
+def make_class_folds(classes, subgroup_of, n_folds=12, held_size=18, seed=42):
+    """Tiap fold menahan ``held_size`` kelas: satu subgroup kecil (1-3 kelas)
+    seluruhnya, sebagian subgroup besar (>=4 kelas), sisanya acak. Setelah itu
+    kelas yang belum pernah ditahan ditambahkan agar cakupan penuh."""
+    by_sub = {}
+    for c in classes:
+        by_sub.setdefault(subgroup_of[c], []).append(c)
+    small = [s for s, members in by_sub.items() if 1 <= len(members) <= 3]
+    big = [s for s, members in by_sub.items() if len(members) >= 4]
+    folds = []
+    for k in range(n_folds):
+        rng = random.Random(seed * 100 + k)
+        held = set(by_sub[rng.choice(small)])
+        split_sub = by_sub[rng.choice(big)]
+        held |= set(rng.sample(split_sub, rng.randint(1, len(split_sub) - 1)))
+        remaining = [c for c in classes if c not in held]
+        rng.shuffle(remaining)
+        held = sorted(held | set(remaining[:max(0, held_size - len(held))]))
+        folds.append({"fold": k, "unknown_classes": held,
+                      "known_classes": sorted(set(classes) - set(held))})
+    uncovered = [c for c in classes if not any(c in f["unknown_classes"] for f in folds)]
+    attempt = 0
+    for c in uncovered:                 # bergiliran; tiap fold maksimal 20 kelas ditahan
+        for _ in range(n_folds):
+            f = folds[attempt % n_folds]
+            attempt += 1
+            if len(f["unknown_classes"]) < 20:
+                f["unknown_classes"] = sorted(set(f["unknown_classes"]) | {c})
+                f["known_classes"] = sorted(set(classes) - set(f["unknown_classes"]))
+                break
+    return folds
+
+
+# %%
+grouped_splits = make_grouped_splits(labels, train_df["dup_group"].values,
                                      n_splits=CFG["N_SPLITS"], seed=SEED)
-class_folds = make_class_folds_repeated(train_df, taxonomy_df,
-                                        n_folds=CFG["N_CLASS_FOLDS"],
-                                        held_size=18, seed=SEED)
+SUBGROUP = dict(zip(taxonomy_df.class_name, taxonomy_df.subgroup))
+class_folds = make_class_folds(CLASSES, SUBGROUP, n_folds=CFG["N_CLASS_FOLDS"],
+                               held_size=18, seed=SEED)
+save_json({"seed": SEED, "grouped": grouped_splits, "class_folds": class_folds},
+          Path(CFG["CACHE_DIR"]) / "splits.json")
 
-# Sanity: protokol BERULANG (overlap) - semua kelas pernah menjadi unknown,
-# tiap fold menahan 15-20 kelas, dan tiap fold punya subgroup dengan kerabat di
-# known sekaligus subgroup yang seluruhnya ditahan (tanpa kerabat di known).
-_sub_of = dict(zip(taxonomy_df.class_name, taxonomy_df.subgroup))
-_sub_groups = {}
-for _c in classes:
-    _sub_groups.setdefault(_sub_of.get(_c, "Lain"), set()).add(_c)
-_all_held = [c for f in class_folds for c in f["unknown_classes"]]
-assert set(_all_held) == set(classes)
+# Sanity: cakupan penuh, 15-20 kelas ditahan, stratifikasi, dan tanpa kebocoran duplikat.
+members_of_sub = {s: set(taxonomy_df.class_name[taxonomy_df.subgroup == s])
+                  for s in set(SUBGROUP.values())}
+assert {c for f in class_folds for c in f["unknown_classes"]} == set(CLASSES)
 for f in class_folds:
-    assert set(f["known_classes"]) & set(f["unknown_classes"]) == set()
-    assert 15 <= len(f["unknown_classes"]) <= 20, len(f["unknown_classes"])
-    _held, _known = set(f["unknown_classes"]), set(f["known_classes"])
-    _has_rel = any((cl & _held) and (cl & _known) for cl in _sub_groups.values())
-    _no_rel = any(cl <= _held for cl in _sub_groups.values())
-    assert _has_rel and _no_rel, f"fold {f['fold']} tidak memenuhi stratifikasi"
-
-# Sanity: duplikat tidak terpecah antar train/val pada 5-fold grouped
-leak = 0
-for s in grouped_splits:
-    gtr = set(train_df.iloc[s["train_idx"]].dup_group)
-    gva = set(train_df.iloc[s["val_idx"]].dup_group)
-    leak += len(gtr & gva)
-print(f"Kebocoran dup_group antar train/val (harus 0): {leak}")
-
-splits = {
-    "seed": SEED,
-    "n_splits": CFG["N_SPLITS"],
-    "n_class_folds": CFG["N_CLASS_FOLDS"],
-    "grouped": grouped_splits,
-    "class_folds": class_folds,
-    "n_train": int(len(train_df)),
-    "n_test": int(len(test_df)),
-}
-save_json(splits, Path(CFG["CACHE_DIR"]) / "splits.json")
-print(f"Split tersimpan: {Path(CFG['CACHE_DIR']) / 'splits.json'}")
+    held, known = set(f["unknown_classes"]), set(f["known_classes"])
+    assert 15 <= len(held) <= 20 and not held & known
+    assert any(m & held and m & known for m in members_of_sub.values())   # punya kerabat
+    assert any(m <= held for m in members_of_sub.values())                # tanpa kerabat
+dup_leak = sum(len(set(train_df.dup_group.values[s["train_idx"]])
+                   & set(train_df.dup_group.values[s["val_idx"]])) for s in grouped_splits)
+print(f"Kebocoran dup_group antar train/val (harus 0): {dup_leak}")
 
 # %%
-# Ringkasan ukuran fold closed-set.
-rows = []
-for i, s in enumerate(grouped_splits):
-    rows.append({"fold": i, "n_train": len(s["train_idx"]),
-                 "n_val": len(s["val_idx"]),
-                 "n_grup_dup_train": train_df.iloc[s["train_idx"]].dup_group.nunique(),
-                 "n_grup_dup_val": train_df.iloc[s["val_idx"]].dup_group.nunique()})
-display(pd.DataFrame(rows))
-
-# %%
-# Ringkasan komposisi class-fold (kelas yang ditahan / unknown).
-rows = []
-for f in class_folds:
-    rows.append({
-        "fold": f["fold"],
-        "n_known_kelas": len(f["known_classes"]),
-        "n_unknown_kelas": len(f["unknown_classes"]),
-        "n_gambar_known": int(train_df.class_name.isin(f["known_classes"]).sum()),
-        "n_gambar_unknown": int(train_df.class_name.isin(f["unknown_classes"]).sum()),
-        "contoh_unknown": ", ".join(f["unknown_classes"][:5]) + " ...",
-    })
-fold_df = pd.DataFrame(rows)
+fold_df = pd.DataFrame([{
+    "fold": f["fold"], "n_known_kelas": len(f["known_classes"]),
+    "n_unknown_kelas": len(f["unknown_classes"]),
+    "n_gambar_unknown": int(train_df.class_name.isin(f["unknown_classes"]).sum()),
+    "contoh_unknown": ", ".join(f["unknown_classes"][:5]) + " ...",
+} for f in class_folds])
 display(fold_df)
 
 # %%
-# Visual: kelas per fold, diwarnai coarse_group.
+# Visual: kelas yang ditahan per fold, diwarnai coarse_group.
+group_color = dict(zip(sorted(taxonomy_df.coarse_group.unique()), plt.cm.tab10.colors))
 fig, ax = plt.subplots(figsize=(13, 4.5))
-grp_of = dict(zip(taxonomy_df.class_name, taxonomy_df.coarse_group))
-colors = {g: c for g, c in zip(sorted(taxonomy_df.coarse_group.unique()),
-                               plt.cm.tab10.colors)}
-for fi, f in enumerate(class_folds):
+for f in class_folds:
     for j, c in enumerate(f["unknown_classes"]):
-        ax.barh(fi, 1, left=j, color=colors[grp_of[c]], edgecolor="white")
-    ax.text(10.1, fi, ", ".join(f["unknown_classes"][:3]) + "...",
-            va="center", fontsize=7)
+        ax.barh(f["fold"], 1, left=j, color=group_color[COARSE[c]], edgecolor="white")
 ax.set_yticks(range(len(class_folds)))
 ax.set_yticklabels([f"Fold {f['fold']}" for f in class_folds])
 ax.set_xlabel("Kelas held-out (pseudo-unknown) ke-")
-ax.set_title("Komposisi 12 Class-Fold Berulang (18 kelas held-out per fold, stratifikasi subgroup)")
-handles = [plt.Rectangle((0, 0), 1, 1, color=colors[g]) for g in colors]
-ax.legend(handles, list(colors), title="coarse_group", bbox_to_anchor=(1.01, 1), loc="upper left")
-ax.set_xlim(0, 13)
+ax.set_title("Komposisi 12 Class-Fold Berulang (15-20 kelas held-out per fold)")
+ax.legend([plt.Rectangle((0, 0), 1, 1, color=c) for c in group_color.values()],
+          list(group_color), title="coarse_group", bbox_to_anchor=(1.01, 1), loc="upper left")
 fig.tight_layout(); fig.savefig(FIG / "eda_class_folds.png", bbox_inches="tight")
 plt.show()
 
 # %% [markdown]
 # ### Temuan Seksi 3
 #
-# Protokol validasi siap: 5-fold grouped tanpa kebocoran duplikat, dan 12
-# class-fold berulang di mana tiap fold menahan 15-20 kelas (14.3-19.0% dari
-# 60) sebagai pseudo-unknown, mendekati proporsi test nyata (1/3 unknown).
-# Stratifikasi `subgroup` menjaga tiap fold tetap memuat kerabat taksonomi dari
-# kelas yang ditahan sekaligus subgroup yang benar-benar asing. Inilah yang
-# memungkinkan evaluasi *scope widening* yang adil tanpa label test.
-
-# %%
-display(Markdown(
-    f"**Temuan.** Terbentuk **{len(grouped_splits)}** fold grouped (kebocoran dup_group = **{leak}**) "
-    f"dan **{len(class_folds)}** class-fold berulang. Rata-rata tiap fold memuat "
-    f"**{fold_df.n_unknown_kelas.mean():.0f}** kelas unknown dan "
-    f"**{fold_df.n_gambar_unknown.mean():.0f}** gambar pseudo-unknown. "
-    f"Semua **{len(classes)}** kelas pernah menjadi unknown (berulang); split disimpan di `outputs/cache/splits.json`."
-))
+# 5 fold grouped tanpa kebocoran duplikat (0 grup bocor) dan 12 class-fold
+# berulang dengan rata-rata 18 kelas (~798 gambar) pseudo-unknown per fold,
+# mendekati proporsi test nyata (1/3 unknown). Semua 60 kelas pernah menjadi
+# unknown, dan tiap fold memuat kelas yang masih punya kerabat di known
+# sekaligus subgroup yang benar-benar asing: syarat evaluasi *scope widening*
+# yang adil tanpa label test.

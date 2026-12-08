@@ -13,77 +13,49 @@
 # norma L2.
 
 # %%
-import hashlib
-
-FEAT_ROOT = Path(CFG["CACHE_DIR"]) / "features"
+FEAT_DIR = Path(CFG["CACHE_DIR"]) / "features"
 
 
-def _order_hash(ids):
+def order_hash(ids):
+    """SHA-256 urutan image_id (harus sama dengan saat ekstraksi)."""
     h = hashlib.sha256()
     for x in ids:
         h.update(str(x).encode("utf-8")); h.update(b"\n")
     return h.hexdigest()
 
 
-_expected_hash = _order_hash(list(train_df.image_id) + list(test_df.image_id))
-cand_dirs = sorted([d for d in FEAT_ROOT.iterdir()
-                    if d.is_dir() and (d / "F_train.npy").exists()]) if FEAT_ROOT.exists() else []
-rows, BACKBONES_OK = [], []
-for d in cand_dirs:
-    name = d.name
-    Ftr = np.load(d / "F_train.npy", mmap_mode="r")
-    Fte = np.load(d / "F_test.npy", mmap_mode="r") if (d / "F_test.npy").exists() else None
-    hash_file = d / "order_hash.txt"
-    h_ok = hash_file.exists() and hash_file.read_text().strip() == _expected_hash
-    shape_ok = Ftr.shape[0] == len(train_df) and Fte is not None and Fte.shape[0] == len(test_df)
-    sample = np.asarray(Ftr[:200], dtype=np.float32)
-    finite = bool(np.isfinite(sample).all())
-    norms = np.linalg.norm(sample, axis=1)
-    norm_ok = bool(np.allclose(norms, 1.0, atol=1e-3))
-    info = load_json(d / "info.json") if (d / "info.json").exists() else {}
-    ok = bool(h_ok and shape_ok and finite and norm_ok)
-    if ok:
-        BACKBONES_OK.append(name)
-    rows.append({
-        "backbone": name, "dim": int(Ftr.shape[1]),
-        "n_train": int(Ftr.shape[0]), "n_test": int(Fte.shape[0]) if Fte is not None else 0,
-        "order_hash_cocok": h_ok, "bentuk_cocok": shape_ok,
-        "finite": finite, "ternormalisasi_L2": norm_ok,
-        "model": info.get("model", "?"), "valid": ok,
-    })
+def check_feature_cache(feature_dir, expected_hash):
+    """Satu baris validasi cache fitur sebuah backbone."""
+    F_train = np.load(feature_dir / "F_train.npy", mmap_mode="r")
+    F_test = np.load(feature_dir / "F_test.npy", mmap_mode="r")
+    hash_file = feature_dir / "order_hash.txt"
+    sample = np.asarray(F_train[:200], dtype=np.float32)
+    row = {"backbone": feature_dir.name, "dim": int(F_train.shape[1]),
+           "order_hash_cocok": hash_file.exists() and hash_file.read_text().strip() == expected_hash,
+           "bentuk_cocok": F_train.shape[0] == len(train_df) and F_test.shape[0] == len(test_df),
+           "finite": bool(np.isfinite(sample).all()),
+           "ternormalisasi_L2": bool(np.allclose(np.linalg.norm(sample, axis=1), 1.0, atol=1e-3))}
+    row["valid"] = all(row[k] for k in ["order_hash_cocok", "bentuk_cocok", "finite",
+                                        "ternormalisasi_L2"])
+    return row
 
-backbone_cache_df = pd.DataFrame(rows).sort_values("backbone").reset_index(drop=True)
-CFG["BACKBONES_OK"] = BACKBONES_OK
-display(backbone_cache_df)
-print(f"Backbone valid: {len(BACKBONES_OK)} -> {BACKBONES_OK}")
 
 # %%
-# Backbone yang direncanakan tetapi tidak ada cache valid -> dicatat.
-_planned = CFG["BACKBONE_CANDIDATES"]
-_missing = [b for b in _planned if b not in BACKBONES_OK]
-CFG["BACKBONES_MISSING"] = _missing
-if _missing:
-    print(f"Backbone tanpa cache valid (dilewati): {_missing}")
-
-# %%
-# Pastikan cache lama (bila ada) tidak dipakai dengan urutan berbeda.
+expected_hash = order_hash(list(train_df.image_id) + list(test_df.image_id))
+backbone_cache_df = pd.DataFrame([check_feature_cache(d, expected_hash)
+                                  for d in sorted(FEAT_DIR.iterdir())
+                                  if (d / "F_train.npy").exists() and (d / "F_test.npy").exists()])
+BACKBONES_OK = list(backbone_cache_df.backbone[backbone_cache_df.valid])
+BACKBONES_MISSING = [b for b in CFG["BACKBONE_CANDIDATES"] if b not in BACKBONES_OK]
 if not BACKBONES_OK:
     raise RuntimeError("Tidak ada cache fitur valid; jalankan extract_features.py lebih dulu.")
+display(backbone_cache_df)
+print(f"Backbone valid: {BACKBONES_OK}\nTanpa cache valid (dilewati): {BACKBONES_MISSING}")
 
 # %% [markdown]
 # ### Temuan Seksi 4
 #
-# Cache fitur yang lolos validasi dipakai untuk pemilihan backbone. Setiap
-# matriks fitur memiliki jumlah baris yang sama dengan metadata, urutan berkas
-# cocok, dan vektor sudah L2-normalized, sehingga jarak cosine dapat dihitung
-# langsung. Backbone yang gagal/tidak ada dicatat sebagai keterbatasan.
-
-# %%
-display(Markdown(
-    f"**Temuan.** **{len(BACKBONES_OK)}** dari {len(_planned)} backbone punya cache valid: "
-    f"{', '.join(BACKBONES_OK)}. "
-    f"Dimensi fitur berkisar {backbone_cache_df[backbone_cache_df.valid].dim.min()}–"
-    f"{backbone_cache_df[backbone_cache_df.valid].dim.max()}. "
-    f"Validasi urutan (`order_hash`) dan L2-normalisasi lolos untuk semua cache yang dipakai. "
-    f"Backbone tidak tersedia: {', '.join(_missing) if _missing else 'tidak ada'}."
-))
+# 6 dari 7 backbone punya cache valid (bioclip, bioclip2, clip_vitb16,
+# dinov2_vits14, efficientnet_b0, resnet50; dimensi 384-2048). Urutan berkas
+# cocok dan vektor sudah L2-normalized, sehingga jarak cosine bisa dihitung
+# langsung. `dinov2_vitb14` tidak diekstrak (terlalu lambat di CPU).

@@ -1,7 +1,5 @@
 {
   "seed": 42,
-  "n_splits": 5,
-  "n_class_folds": 12,
   "grouped": [
     {
       "train_idx": [
@@ -13090,9 +13088,7 @@
         "wombat",
         "woodpecker",
         "zebra"
-      ],
-      "held_size": 19,
-      "seed": 4200
+      ]
     },
     {
       "fold": 1,
@@ -13159,9 +13155,7 @@
         "wolf",
         "wombat",
         "zebra"
-      ],
-      "held_size": 18,
-      "seed": 4201
+      ]
     },
     {
       "fold": 2,
@@ -13228,9 +13222,7 @@
         "wolf",
         "wombat",
         "zebra"
-      ],
-      "held_size": 18,
-      "seed": 4202
+      ]
     },
     {
       "fold": 3,
@@ -13297,9 +13289,7 @@
         "wombat",
         "woodpecker",
         "zebra"
-      ],
-      "held_size": 18,
-      "seed": 4203
+      ]
     },
     {
       "fold": 4,
@@ -13366,9 +13356,7 @@
         "wombat",
         "woodpecker",
         "zebra"
-      ],
-      "held_size": 18,
-      "seed": 4204
+      ]
     },
     {
       "fold": 5,
@@ -13435,9 +13423,7 @@
         "tiger",
         "wombat",
         "zebra"
-      ],
-      "held_size": 18,
-      "seed": 4205
+      ]
     },
     {
       "fold": 6,
@@ -13504,9 +13490,7 @@
         "wolf",
         "wombat",
         "zebra"
-      ],
-      "held_size": 18,
-      "seed": 4206
+      ]
     },
     {
       "fold": 7,
@@ -13573,9 +13557,7 @@
         "wolf",
         "wombat",
         "woodpecker"
-      ],
-      "held_size": 18,
-      "seed": 4207
+      ]
     },
     {
       "fold": 8,
@@ -13642,9 +13624,7 @@
         "wombat",
         "woodpecker",
         "zebra"
-      ],
-      "held_size": 18,
-      "seed": 4208
+      ]
     },
     {
       "fold": 9,
@@ -13711,9 +13691,7 @@
         "turtle",
         "woodpecker",
         "zebra"
-      ],
-      "held_size": 18,
-      "seed": 4209
+      ]
     },
     {
       "fold": 10,
@@ -13780,9 +13758,7 @@
         "wombat",
         "woodpecker",
         "zebra"
-      ],
-      "held_size": 18,
-      "seed": 4210
+      ]
     },
     {
       "fold": 11,
@@ -13849,11 +13825,7 @@
         "wolf",
         "wombat",
         "woodpecker"
-      ],
-      "held_size": 18,
-      "seed": 4211
+      ]
     }
-  ],
-  "n_train": 2598,
-  "n_test": 2323
+  ]
 }

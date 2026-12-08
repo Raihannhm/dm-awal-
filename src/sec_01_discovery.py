@@ -11,83 +11,125 @@
 # untuk gambar unknown; ia tidak pernah memakai label test.
 
 # %%
-DATA_DIR = find_dataset(ROOT)
-CFG["DATA_DIR"] = str(DATA_DIR)
-print(f"Dataset terdeteksi di: {DATA_DIR}")
+# Fungsi bantu: lokasi dataset dan MD5 isi berkas.
+import hashlib
 
-meta_path = Path(CFG["CACHE_DIR"]) / "meta.pkl"
-meta_df = scan_images(DATA_DIR, cache_path=meta_path, force=False)
-print(f"Metadata: {len(meta_df)} gambar (cache: {meta_path})")
-meta_df.head(3)
+from PIL import Image
+from scipy.fft import dctn
+from scipy.ndimage import laplace
+
+IMG_EXTS = {".jpg", ".jpeg", ".png", ".bmp", ".webp"}
+
+
+def find_dataset(root):
+    """Folder yang berisi train/ dan test/ (dicari otomatis, tidak di-hardcode)."""
+    for base in [Path(root) / "data", Path(root) / "dataset", Path(root)]:
+        if (base / "train").is_dir():
+            return base
+    for p in Path(root).rglob("train"):
+        if p.is_dir() and (p.parent / "test").is_dir():
+            return p.parent
+    raise FileNotFoundError("Folder dataset berisi train/ dan test/ tidak ditemukan")
+
+
+def md5_file(path):
+    """MD5 isi berkas (dibaca per 1 MB)."""
+    h = hashlib.md5()
+    with open(path, "rb") as f:
+        for chunk in iter(lambda: f.read(1 << 20), b""):
+            h.update(chunk)
+    return h.hexdigest()
+
 
 # %%
+# Fungsi bantu: perceptual hash (pHash) untuk mendeteksi near-duplicate.
+def compute_phash(img, hash_size=8, highfreq_factor=4):
+    """pHash 64-bit: DCT gambar abu-abu, bit = koefisien > median."""
+    size = hash_size * highfreq_factor
+    gray = np.asarray(img.convert("L").resize((size, size), Image.LANCZOS), dtype=np.float64)
+    bits = dctn(gray, norm="ortho")[:hash_size, :hash_size]
+    bits = bits > np.median(bits[1:, :])
+    value = 0
+    for b in bits.flatten():
+        value = (value << 1) | int(bool(b))
+    return value
+
+
+# %%
+# Fungsi bantu: metadata satu gambar dan scan seluruh dataset (dengan cache).
+def image_record(path, dataset_dir, split, class_name):
+    """Metadata satu gambar; gambar rusak dicatat (mode = ERROR), bukan crash."""
+    rec = {"image_id": str(path.relative_to(dataset_dir)).replace("\\", "/"), "split": split,
+           "class_name": class_name, "path": str(path), "file_size": path.stat().st_size}
+    try:
+        with Image.open(path) as im:
+            im.load()
+            small = im.convert("RGB").resize((64, 64))
+            gray = np.asarray(small.convert("L"), dtype=np.float32) / 255.0
+            rec.update(width=im.size[0], height=im.size[1], aspect=im.size[0] / im.size[1],
+                       mode=im.mode, brightness=float((np.asarray(small, np.float32) / 255.0).mean()),
+                       sharpness=float(laplace(gray).var()), md5=md5_file(path),
+                       phash=compute_phash(im))
+    except Exception as e:
+        rec.update(width=np.nan, height=np.nan, aspect=np.nan, mode="ERROR", brightness=np.nan,
+                   sharpness=np.nan, md5="", phash=0, error=str(e)[:200])
+    return rec
+
+
+def scan_images(dataset_dir, cache_path):
+    """Scan train/<kelas>/* dan test/* -> DataFrame metadata (di-cache ke pickle)."""
+    if Path(cache_path).exists():
+        df = pd.read_pickle(cache_path)
+        df["path"] = [str(dataset_dir / iid) for iid in df["image_id"]]   # path portabel
+        return df
+    rows = [image_record(f, dataset_dir, "train", d.name)
+            for d in sorted(p for p in (dataset_dir / "train").iterdir() if p.is_dir())
+            for f in sorted(d.iterdir()) if f.suffix.lower() in IMG_EXTS]
+    rows += [image_record(f, dataset_dir, "test", None)
+             for f in sorted((dataset_dir / "test").iterdir()) if f.suffix.lower() in IMG_EXTS]
+    df = pd.DataFrame(rows)
+    df.to_pickle(cache_path)
+    return df
+
+
+# %%
+DATA_DIR = find_dataset(ROOT)
+meta_path = Path(CFG["CACHE_DIR"]) / "meta.pkl"
+meta_df = scan_images(DATA_DIR, meta_path)
+
 train_df = meta_df[meta_df.split == "train"].reset_index(drop=True)
 test_df = meta_df[meta_df.split == "test"].reset_index(drop=True)
-classes = sorted(train_df.class_name.unique())
-
-print(f"Train: {len(train_df)} gambar, {train_df.class_name.nunique()} kelas")
-print(f"Test : {len(test_df)} gambar (tanpa label)")
-n_err = int((meta_df["mode"] == "ERROR").sum())
-print(f"Gambar rusak/tak terbaca: {n_err}")
-if n_err:
-    display(meta_df[meta_df.mode == "ERROR"][["image_id", "error"]].head(10))
+CLASSES = sorted(train_df.class_name.unique())
+labels = train_df.class_name.values
+n_broken = int((meta_df["mode"] == "ERROR").sum())
+print(f"Dataset: {DATA_DIR}")
+print(f"Train: {len(train_df)} gambar, {len(CLASSES)} kelas | Test: {len(test_df)} gambar "
+      f"(tanpa label) | rusak: {n_broken}")
+display(meta_df.head(3))
 
 # %%
-# Taksonomi 60 kelas dibaca dari configs/taxonomy.json (satu-satunya sumber).
-# coarse_group = kategori luas, subgroup = tingkat antara (ordo/kelompok),
-# class = kelas Linnaean, vertebrate_status = status vertebrata, uncertain =
-# penempatan subgroup yang paling bisa diperdebatkan.
+# Taksonomi 60 kelas (configs/taxonomy.json): coarse_group = kategori luas,
+# subgroup = tingkat antara (ordo/kelompok), uncertain = penempatan yang paling
+# bisa diperdebatkan.
 TAX_CFG = load_json(Path(CFG["CONFIG_DIR"]) / "taxonomy.json")
 taxonomy_df = (pd.DataFrame([{"class_name": c, **v} for c, v in TAX_CFG["classes"].items()])
-               .sort_values("class_name").reset_index(drop=True))
-taxonomy_df = taxonomy_df[["class_name", "coarse_group", "subgroup", "class",
-                           "vertebrate_status", "uncertain"]]
-_missing = sorted(set(classes) - set(taxonomy_df.class_name))
-assert not _missing, f"Kelas belum punya taksonomi di configs/taxonomy.json: {_missing}"
-taxonomy_df = taxonomy_df[taxonomy_df.class_name.isin(classes)].reset_index(drop=True)
-assert len(taxonomy_df) == len(classes) == 60
-assert taxonomy_df.notna().all().all()
-
-tax_path = Path(CFG["TABLE_DIR"]) / "taxonomy.csv"
-taxonomy_df.to_csv(tax_path, index=False)
-print(f"Taksonomi disimpan: {tax_path} ({len(taxonomy_df)} kelas)")
-
-# Objek pohon taksonomi (dipakai rute, evaluasi, dan inferensi).
-from hosr.taxonomy import Taxonomy  # noqa: E402
-
-TAXO = Taxonomy.from_config(TAX_CFG)
-CLASSES = list(classes)
-labels = train_df.class_name.values
+               .sort_values("class_name").reset_index(drop=True)
+               [["class_name", "coarse_group", "subgroup", "class", "vertebrate_status",
+                 "uncertain"]])
+assert list(taxonomy_df.class_name) == CLASSES and taxonomy_df.notna().all().all()
+taxonomy_df.to_csv(TAB / "taxonomy.csv", index=False)
 COARSE = dict(zip(taxonomy_df.class_name, taxonomy_df.coarse_group))
-print(taxonomy_df.subgroup.value_counts().to_string())
-taxonomy_df.head(8)
 
-# %%
-# Ringkasan cepat per kelompok (bukan EDA lengkap; EDA ada di Seksi 2).
-_grp = (train_df.merge(taxonomy_df, on="class_name")
-        .groupby("coarse_group")
-        .agg(n_kelas=("class_name", "nunique"), n_gambar=("image_id", "size"))
-        .reset_index())
-_grp["rata2_per_kelas"] = (_grp.n_gambar / _grp.n_kelas).round(1)
-display(_grp.sort_values("n_gambar", ascending=False).reset_index(drop=True))
+group_summary = (train_df.merge(taxonomy_df, on="class_name").groupby("coarse_group")
+                 .agg(n_kelas=("class_name", "nunique"), n_gambar=("image_id", "size"))
+                 .sort_values("n_gambar", ascending=False))
+display(group_summary)
 
 # %% [markdown]
 # ### Temuan Seksi 1
 #
-# Seluruh gambar berhasil diindeks dan sebuah taksonomi lengkap untuk 60 kelas
-# tersedia. Distribusi kelas tidak seimbang namun tidak ekstrem; test berisi
-# lebih dari dua ribu gambar tanpa label sehingga semua evaluasi pada test
-# bersifat **observasi**, bukan akurasi.
-
-# %%
-from IPython.display import Markdown, display
-
-_rata = train_df.groupby("class_name").size()
-display(Markdown(
-    f"**Temuan.** Dataset: **{len(train_df)}** gambar train pada **{len(classes)} kelas known** "
-    f"dan **{len(test_df)}** gambar test tanpa label. Jumlah gambar per kelas berkisar "
-    f"**{_rata.min()}–{_rata.max()}** (median {int(_rata.median())}). "
-    f"Taksonomi memakai {taxonomy_df.coarse_group.nunique()} kelompok luas "
-    f"({', '.join(sorted(taxonomy_df.coarse_group.unique()))}). "
-    f"Gambar rusak: **{n_err}**."
-))
+# 2.598 gambar train pada 60 kelas known (24-59 gambar per kelas, median 45)
+# dan 2.323 gambar test tanpa label; tidak ada gambar rusak. Taksonomi
+# lengkap tersedia untuk ke-60 kelas (6 kelompok luas). Karena test tidak
+# berlabel, angka pada test sebelum Seksi 14 bersifat **observasi**, bukan
+# akurasi.

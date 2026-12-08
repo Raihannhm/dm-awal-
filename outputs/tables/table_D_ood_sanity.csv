@@ -1,8 +1,5 @@
-sumber,jenis,out_of_domain,root,sub_cluster,n,ood_rejection_rate
-CIFAR-10 (nyata),airplane,80,15,5,100,0.8
-CIFAR-10 (nyata),automobile,86,5,9,100,0.86
-CIFAR-10 (nyata),ship,79,20,1,100,0.79
-CIFAR-10 (nyata),truck,93,2,5,100,0.93
-sintetis,blocks,91,9,0,100,0.91
-sintetis,noise,100,0,0,100,1.0
-sintetis,texture,100,0,0,100,1.0
+jenis,out_of_domain,root,sub_cluster,n,ood_rejection_rate
+airplane,80,15,5,100,0.8
+automobile,86,5,9,100,0.86
+ship,79,20,1,100,0.79
+truck,93,2,5,100,0.93

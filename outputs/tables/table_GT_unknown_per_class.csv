@@ -1,4 +1,4 @@
-true_class,n,label_benar,pct_tepat,pct_salah_cabang,pct_root,pct_mislabel,pct_ood,prediksi_terbanyak
+true_class,n,label_benar,pct_tepat,pct_salah_cabang,pct_terlalu_umum,pct_mislabel,pct_ood,prediksi_terbanyak
 starfish,45,Invertebrata Laut / Invertebrata,0.0,0.022222222222222223,0.9333333333333333,0.0,0.044444444444444446,Hewan
 bat,29,Mamalia / Vertebrata,0.10344827586206896,0.06896551724137931,0.8275862068965517,0.0,0.0,Hewan
 butterfly,41,Serangga / Invertebrata,0.24390243902439024,0.0,0.3902439024390244,0.3170731707317073,0.04878048780487805,Hewan

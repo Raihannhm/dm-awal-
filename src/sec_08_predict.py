@@ -4,8 +4,8 @@
 # Alur prediksi satu gambar:
 #
 # 1. **Leaf** - cari spesies terdekat (jarak minimum ke bank k prototipe di
-#    ruang leaf). Bila jaraknya <= threshold kelas itu (dan selisih ke kelas
-#    kedua >= margin), keluarkan nama spesies (`level = leaf`).
+#    ruang leaf). Bila jaraknya <= threshold kelas itu, keluarkan nama
+#    spesies (`level = leaf`).
 # 2. **Out-of-domain** - bila tidak lolos leaf dan jarak ke centroid root
 #    melebihi threshold root, gambar dianggap bukan hewan
 #    (`level = out_of_domain`, label **Non-Hewan**).
@@ -20,168 +20,116 @@
 # disk sehingga bisa dipakai tanpa variabel notebook.
 
 # %%
-import joblib
-
-from hosr.openset import bank_distances, leaf_decision, root_centroid
-
-ART = Path(CFG["ARTIFACT_DIR"])
-
-
+# Fungsi bantu: muat semua artefak inferensi dari disk (tanpa variabel notebook).
 def build_runtime():
-    """Muat semua artefak inferensi dari disk (tanpa variabel notebook)."""
-    space = joblib.load(ART / "space_final.joblib")
+    leaf_space = load_json(ART / "leaf_space.json")
     th = load_json(ART / "thresholds.json")
-    classes = space["classes"]
+    classes = leaf_space["classes"]
     return {
-        "space": space, "classes": classes, "thresholds": th,
-        # leaf: bank k prototipe per kelas + threshold per kelas + margin
+        "leaf_space": leaf_space, "route_space": load_json(ART / "route_space.json"),
+        "classes": classes, "thresholds": th,
         "leaf_bank": np.load(ART / "class_prototype_bank.npy"),
         "tau_leaf": np.array([th["leaf"]["tau"][c] for c in classes]),
-        "margin": th["leaf"]["margin"],
-        # root: centroid semua kelas + threshold penolakan Non-Hewan
         "root_centroid": root_centroid(np.load(ART / "class_prototypes.npy")),
         "tau_root": th["root"]["tau"],
-        # rute taksonomi
-        "taxonomy": Taxonomy.from_config(load_json(Path(CFG["CONFIG_DIR"]) / "taxonomy.json")),
-        "route_space": load_json(ART / "route_space.json"),
+        "taxonomy": build_taxonomy(load_json(Path(CFG["CONFIG_DIR"]) / "taxonomy.json")),
         "route_P": np.load(ART / "route_prototypes.npy"),
         "route_k": th["route"]["k"], "route_alpha": th["route"]["alpha"],
     }
 
 
-def predict_batch(Z, R, rt, s_leaf=1.0, alpha=None):
-    """Prediksi hierarkis banyak sampel sekaligus.
-
-    Z: fitur ruang leaf; R: fitur ruang rute. ``s_leaf`` dan ``alpha`` hanya
-    untuk analisis sensitivitas (default = nilai terkalibrasi).
-    """
+# %%
+# Fungsi bantu: prediksi hierarkis leaf -> Non-Hewan -> rute taksonomi.
+def predict_batch(Z, R, rt):
+    """Z: fitur ruang leaf, R: fitur ruang rute (satu baris per gambar)."""
     tax, classes = rt["taxonomy"], rt["classes"]
-    alpha = rt["route_alpha"] if alpha is None else alpha
     Z = l2norm(np.atleast_2d(Z))
-    tau = rt["tau_leaf"] * s_leaf
-    nearest, d1, is_leaf = leaf_decision(bank_distances(Z, rt["leaf_bank"]), tau, rt["margin"])
+    nearest, d1, is_leaf = leaf_decision(bank_distances(Z, rt["leaf_bank"]), rt["tau_leaf"])
     d_root = 1.0 - Z @ rt["root_centroid"]
     is_ood = ~is_leaf & (d_root > rt["tau_root"])
     need_route = ~is_leaf & ~is_ood
     route_node = np.full(len(Z), tax.root_id)
     share = np.full(len(Z), np.nan)
     if need_route.any():
-        S = l2norm(np.atleast_2d(R)[need_route]) @ rt["route_P"].T
-        route_node[need_route], share[need_route] = tax.route(S, classes, k=rt["route_k"],
-                                                              alpha=alpha)
-    out = []
+        sims = l2norm(np.atleast_2d(R)[need_route]) @ rt["route_P"].T
+        route_node[need_route], share[need_route] = route_taxonomy(
+            tax, sims, classes, k=rt["route_k"], alpha=rt["route_alpha"])
+    records = []
     for i in range(len(Z)):
-        leaf_cls = classes[int(nearest[i])]
-        rec = {"distance": float(d1[i]), "threshold": float(tau[nearest[i]]),
-               "nearest_leaf": leaf_cls, "nearest_leaf_distance": float(d1[i]),
+        leaf_class = classes[int(nearest[i])]
+        rec = {"distance": float(d1[i]), "threshold": float(rt["tau_leaf"][nearest[i]]),
+               "nearest_leaf": leaf_class, "nearest_leaf_distance": float(d1[i]),
                "route_share": float(share[i])}
         if is_leaf[i]:
-            nid = tax.leaf_of[leaf_cls]
-            rec.update(prediction=leaf_cls, level="leaf")
+            node_id = tax.leaf_of[leaf_class]
+            rec.update(prediction=leaf_class, level="leaf")
         elif is_ood[i]:
-            nid = None
+            node_id = None
             rec.update(prediction=tax.out_label, level="out_of_domain",
                        distance=float(d_root[i]), threshold=float(rt["tau_root"]))
         else:
-            nid = int(route_node[i])
-            rec.update(prediction=tax.nodes[nid].label,
-                       level="root" if nid == tax.root_id else "sub_cluster")
-        rec["node_id"] = -1 if nid is None else int(nid)
-        rec["path"] = [] if nid is None else tax.path_to_root(nid)
-        out.append(rec)
+            node_id = int(route_node[i])
+            rec.update(prediction=tax.nodes[node_id].label,
+                       level="root" if node_id == tax.root_id else "sub_cluster")
+        rec["node_id"] = -1 if node_id is None else int(node_id)
+        rec["path"] = [] if node_id is None else path_to_root(tax, node_id)
+        records.append(rec)
+    return records
+
+
+# %%
+# Fungsi bantu: inferensi satu berkas gambar (ekstraksi fitur + predict_batch).
+def predict_image(img_path, rt=None):
+    from extract_features import encode_paths, load_model
+
+    rt = rt or build_runtime()
+    features = {}   # backbone -> fitur L2 (cukup sekali bila leaf & rute sama)
+    for name in {rt["leaf_space"]["backbone"], rt["route_space"]["backbone"]}:
+        model, transform, device, _ = load_model(name)
+        features[name] = l2norm(encode_paths(model, transform, device, [str(img_path)],
+                                             batch_size=1))
+    out = predict_batch(features[rt["leaf_space"]["backbone"]],
+                        features[rt["route_space"]["backbone"]], rt)[0]
+    out["image_path"] = str(img_path)
     return out
 
 
-def predict_hierarchical(z, r, rt):
-    """Prediksi satu sampel (z = fitur ruang leaf, r = fitur ruang rute)."""
-    return predict_batch(np.asarray(z)[None, :], np.asarray(r)[None, :], rt)[0]
-
-
-RUNTIME = build_runtime()
-print(f"Runtime dimuat: {len(RUNTIME['classes'])} kelas leaf, pohon taksonomi "
-      f"{len(RUNTIME['taxonomy'].nodes)} node, rute {RUNTIME['route_space']['backbone']} "
-      f"(k={RUNTIME['route_k']}, alpha={RUNTIME['route_alpha']}).")
-
 # %%
 # Prediksi seluruh test.
-_test_results = predict_batch(Z_test, R_test, RUNTIME)
-test_pred_df = pd.DataFrame(_test_results)
+RUNTIME = build_runtime()
+test_records = predict_batch(Z_test, R_test, RUNTIME)
+test_pred_df = pd.DataFrame(test_records)
 test_pred_df.insert(0, "image_id", test_df.image_id.values)
 print(test_pred_df["level"].value_counts())
 display(test_pred_df[["image_id", "prediction", "level", "distance", "threshold",
                       "route_share"]].head())
 
 # %%
-# predict_image: muat artefak dari disk lalu ekstrak fitur satu gambar.
-def predict_image(img_path, rt=None):
-    """Inferensi satu berkas gambar tanpa bergantung pada variabel notebook."""
-    from extract_features import encode_paths, load_model
-
-    rt = rt or build_runtime()
-    feats = {}   # backbone -> fitur (bila leaf & rute memakai backbone sama, cukup sekali)
-    for name in {rt["space"]["backbone"], rt["route_space"]["backbone"]}:
-        model, tf, device, _ = load_model(name)
-        feats[name] = encode_paths(model, tf, device, [str(img_path)], batch_size=1)
-    F = feats[rt["space"]["backbone"]]
-    Z = l2norm(rt["space"]["pca_obj"].transform(l2norm(F))) if rt["space"]["pca"] else l2norm(F)
-    R = l2norm(feats[rt["route_space"]["backbone"]])
-    out = predict_hierarchical(Z[0], R[0], rt)
-    out["image_path"] = str(img_path)
-    return out
-
-
-# %%
-# Uji asap: 2 train, 2 pseudo-unknown (class-fold 0), 2 test, dan 1 predict_image
-# langsung dari berkas gambar.
-_smoke = []
-for split, idxs, src_df, ZZ, RR in [
-    ("train", [0, len(train_df) // 2], train_df, Z_train, R_train),
-    ("pseudo_unknown",
-     train_df.index[train_df.class_name.isin(class_folds[0]["unknown_classes"])].tolist()[:2],
-     train_df, Z_train, R_train),
-    ("test", [0, len(test_df) // 2], test_df, Z_test, R_test),
-]:
-    for idx in idxs:
-        o = predict_hierarchical(ZZ[idx], RR[idx], RUNTIME)
-        o.update({"image_id": src_df.iloc[idx].image_id, "split": split,
-                  "true_class": src_df.iloc[idx].class_name if split != "test" else None})
-        _smoke.append(o)
-
-_img_pred = predict_image(test_df.iloc[0].path, RUNTIME)
-_img_pred.update({"image_id": test_df.iloc[0].image_id, "split": "predict_image",
-                  "true_class": None})
-_smoke.append(_img_pred)
-_same = _img_pred["prediction"] == test_pred_df.iloc[0].prediction
-print(f"predict_image vs prediksi batch (gambar yang sama): "
-      f"{'SAMA' if _same else 'BERBEDA'} -> {_img_pred['prediction']} / "
-      f"{test_pred_df.iloc[0].prediction}")
-
-save_json(_smoke, Path(CFG["TABLE_DIR"]) / "predict_smoke_test.json")
-display(pd.DataFrame([{
-    "split": s["split"], "image_id": s["image_id"], "true_class": s.get("true_class"),
-    "prediction": s["prediction"], "level": s["level"],
-    "distance": round(s["distance"], 4), "threshold": round(s["threshold"], 4),
-    "route_share": round(s["route_share"], 3) if s["route_share"] == s["route_share"] else None,
-    "path": " -> ".join(RUNTIME["taxonomy"].nodes[n].label for n in s["path"]),
-} for s in _smoke]))
+# Uji asap: 2 train, 2 pseudo-unknown (class-fold 0), 2 test, 1 predict_image dari berkas.
+unknown_idx = np.flatnonzero(train_df.class_name.isin(class_folds[0]["unknown_classes"]))[:2]
+smoke = []
+for split, idxs, source_df, Z, R in [
+        ("train", [0, len(train_df) // 2], train_df, Z_train, R_train),
+        ("pseudo_unknown", unknown_idx, train_df, Z_train, R_train),
+        ("test", [0, len(test_df) // 2], test_df, Z_test, R_test)]:
+    for rec, idx in zip(predict_batch(Z[idxs], R[idxs], RUNTIME), idxs):
+        rec.update(image_id=source_df.image_id[idx], split=split,
+                   true_class=source_df.class_name[idx])
+        smoke.append(rec)
+image_pred = predict_image(test_df.path[0], RUNTIME)
+image_pred.update(image_id=test_df.image_id[0], split="predict_image", true_class=None)
+smoke.append(image_pred)
+save_json(smoke, TAB / "predict_smoke_test.json")
+print(f"predict_image vs prediksi batch (gambar yang sama): {image_pred['prediction']} / "
+      f"{test_pred_df.prediction[0]}")
+display(pd.DataFrame(smoke)[["split", "image_id", "true_class", "prediction", "level",
+                             "distance", "threshold", "route_share"]].round(4))
 
 # %% [markdown]
 # ### Temuan Seksi 8
 #
-# `predict_hierarchical` berjalan untuk seluruh test dan menghasilkan empat
-# jenis keluaran: leaf (spesies), sub_cluster (nama dari pohon taksonomi),
-# root (Hewan), dan out_of_domain (Non-Hewan). Uji asap memastikan jalur,
-# jarak, threshold, dan porsi suara tercatat, dan `predict_image` memberi hasil
-# yang sama dengan prediksi batch.
-
-# %%
-_lv = test_pred_df.level.value_counts()
-_top = test_pred_df[test_pred_df.level == "sub_cluster"].prediction.value_counts().head(5)
-display(Markdown(
-    f"**Temuan.** Prediksi test: **{_lv.get('leaf', 0)}** leaf, "
-    f"**{_lv.get('sub_cluster', 0)}** sub-cluster, **{_lv.get('root', 0)}** root, "
-    f"**{_lv.get('out_of_domain', 0)}** out-of-domain (total {len(test_pred_df)} gambar). "
-    f"Label sub-cluster terbanyak: "
-    f"{', '.join(f'{k} ({v})' for k, v in _top.items()) if len(_top) else '-'}. "
-    f"Uji asap tersimpan di `outputs/tables/predict_smoke_test.json`."
-))
+# Prediksi test: 987 leaf, 1.173 sub-cluster, 133 root, 30 out-of-domain
+# (total 2.323). Label sub-cluster terbanyak: Mamalia (480), Burung (220),
+# Serangga (130), Ungulata (124). Uji asap mencatat jarak, threshold, porsi
+# suara, dan jalur pohon; `predict_image` dari berkas memberi hasil yang sama
+# dengan prediksi batch.

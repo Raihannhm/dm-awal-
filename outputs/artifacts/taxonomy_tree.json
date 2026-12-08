@@ -9,10 +9,6 @@
       "level": "root",
       "parent_id": null,
       "depth": 0,
-      "children_ids": [
-        1,
-        10
-      ],
       "member_classes": [
         "antelope",
         "bison",
@@ -74,6 +70,10 @@
         "wombat",
         "woodpecker",
         "zebra"
+      ],
+      "children_ids": [
+        1,
+        10
       ]
     },
     {
@@ -82,12 +82,6 @@
       "level": "vertebrate_status",
       "parent_id": 0,
       "depth": 1,
-      "children_ids": [
-        2,
-        14,
-        27,
-        45
-      ],
       "member_classes": [
         "antelope",
         "bison",
@@ -138,6 +132,12 @@
         "wombat",
         "woodpecker",
         "zebra"
+      ],
+      "children_ids": [
+        2,
+        14,
+        27,
+        45
       ]
     },
     {
@@ -146,14 +146,6 @@
       "level": "coarse_group",
       "parent_id": 1,
       "depth": 2,
-      "children_ids": [
-        3,
-        6,
-        8,
-        18,
-        32,
-        40
-      ],
       "member_classes": [
         "antelope",
         "bison",
@@ -187,6 +179,14 @@
         "wolf",
         "wombat",
         "zebra"
+      ],
+      "children_ids": [
+        3,
+        6,
+        8,
+        18,
+        32,
+        40
       ]
     },
     {
@@ -195,18 +195,6 @@
       "level": "subgroup",
       "parent_id": 2,
       "depth": 3,
-      "children_ids": [
-        4,
-        5,
-        26,
-        35,
-        54,
-        58,
-        63,
-        67,
-        71,
-        80
-      ],
       "member_classes": [
         "antelope",
         "bison",
@@ -218,6 +206,18 @@
         "rhinoceros",
         "sheep",
         "zebra"
+      ],
+      "children_ids": [
+        4,
+        5,
+        26,
+        35,
+        54,
+        58,
+        63,
+        67,
+        71,
+        80
       ]
     },
     {
@@ -226,10 +226,10 @@
       "level": "leaf",
       "parent_id": 3,
       "depth": 4,
-      "children_ids": [],
       "member_classes": [
         "antelope"
-      ]
+      ],
+      "children_ids": []
     },
     {
       "node_id": 5,
@@ -237,10 +237,10 @@
       "level": "leaf",
       "parent_id": 3,
       "depth": 4,
-      "children_ids": [],
       "member_classes": [
         "bison"
-      ]
+      ],
+      "children_ids": []
     },
     {
       "node_id": 6,
@@ -248,17 +248,6 @@
       "level": "subgroup",
       "parent_id": 2,
       "depth": 3,
-      "children_ids": [
-        7,
-        13,
-        17,
-        43,
-        44,
-        56,
-        60,
-        74,
-        77
-      ],
       "member_classes": [
         "cat",
         "coyote",
@@ -269,6 +258,17 @@
         "panda",
         "tiger",
         "wolf"
+      ],
+      "children_ids": [
+        7,
+        13,
+        17,
+        43,
+        44,
+        56,
+        60,
+        74,
+        77
       ]
     },
     {
@@ -277,10 +277,10 @@
       "level": "leaf",
       "parent_id": 6,
       "depth": 4,
-      "children_ids": [],
       "member_classes": [
         "cat"
-      ]
+      ],
+      "children_ids": []
     },
     {
       "node_id": 8,
@@ -288,15 +288,15 @@
       "level": "subgroup",
       "parent_id": 2,
       "depth": 3,
-      "children_ids": [
-        9,
-        30,
-        55
-      ],
       "member_classes": [
         "chimpanzee",
         "gorilla",
         "orangutan"
+      ],
+      "children_ids": [
+        9,
+        30,
+        55
       ]
     },
     {
@@ -305,10 +305,10 @@
       "level": "leaf",
       "parent_id": 8,
       "depth": 4,
-      "children_ids": [],
       "member_classes": [
         "chimpanzee"
-      ]
+      ],
+      "children_ids": []
     },
     {
       "node_id": 10,
@@ -316,10 +316,6 @@
       "level": "vertebrate_status",
       "parent_id": 0,
       "depth": 1,
-      "children_ids": [
-        11,
-        37
-      ],
       "member_classes": [
         "cockroach",
         "dragonfly",
@@ -332,6 +328,10 @@
         "octopus",
         "oyster",
         "squid"
+      ],
+      "children_ids": [
+        11,
+        37
       ]
     },
     {
@@ -340,14 +340,6 @@
       "level": "coarse_group",
       "parent_id": 10,
       "depth": 2,
-      "children_ids": [
-        12,
-        20,
-        25,
-        31,
-        49,
-        50
-      ],
       "member_classes": [
         "cockroach",
         "dragonfly",
@@ -355,6 +347,14 @@
         "grasshopper",
         "mosquito",
         "moth"
+      ],
+      "children_ids": [
+        12,
+        20,
+        25,
+        31,
+        49,
+        50
       ]
     },
     {
@@ -363,10 +363,10 @@
       "level": "leaf",
       "parent_id": 11,
       "depth": 3,
-      "children_ids": [],
       "member_classes": [
         "cockroach"
-      ]
+      ],
+      "children_ids": []
     },
     {
       "node_id": 13,
@@ -374,10 +374,10 @@
       "level": "leaf",
       "parent_id": 6,
       "depth": 4,
-      "children_ids": [],
       "member_classes": [
         "coyote"
-      ]
+      ],
+      "children_ids": []
     },
     {
       "node_id": 14,
@@ -385,11 +385,6 @@
       "level": "coarse_group",
       "parent_id": 1,
       "depth": 2,
-      "children_ids": [
-        15,
-        21,
-        23
-      ],
       "member_classes": [
         "crow",
         "eagle",
@@ -402,6 +397,11 @@
         "pigeon",
         "sandpiper",
         "woodpecker"
+      ],
+      "children_ids": [
+        15,
+        21,
+        23
       ]
     },
     {
@@ -410,19 +410,19 @@
       "level": "subgroup",
       "parent_id": 14,
       "depth": 3,
-      "children_ids": [
-        16,
-        36,
-        61,
-        64,
-        79
-      ],
       "member_classes": [
         "crow",
         "hornbill",
         "parrot",
         "pigeon",
         "woodpecker"
+      ],
+      "children_ids": [
+        16,
+        36,
+        61,
+        64,
+        79
       ]
     },
     {
@@ -431,10 +431,10 @@
       "level": "leaf",
       "parent_id": 15,
       "depth": 4,
-      "children_ids": [],
       "member_classes": [
         "crow"
-      ]
+      ],
+      "children_ids": []
     },
     {
       "node_id": 17,
@@ -442,10 +442,10 @@
       "level": "leaf",
       "parent_id": 6,
       "depth": 4,
-      "children_ids": [],
       "member_classes": [
         "dog"
-      ]
+      ],
+      "children_ids": []
     },
     {
       "node_id": 18,
@@ -453,13 +453,13 @@
       "level": "subgroup",
       "parent_id": 2,
       "depth": 3,
-      "children_ids": [
-        19,
-        76
-      ],
       "member_classes": [
         "dolphin",
         "whale"
+      ],
+      "children_ids": [
+        19,
+        76
       ]
     },
     {
@@ -468,10 +468,10 @@
       "level": "leaf",
       "parent_id": 18,
       "depth": 4,
-      "children_ids": [],
       "member_classes": [
         "dolphin"
-      ]
+      ],
+      "children_ids": []
     },
     {
       "node_id": 20,
@@ -479,10 +479,10 @@
       "level": "leaf",
       "parent_id": 11,
       "depth": 3,
-      "children_ids": [],
       "member_classes": [
         "dragonfly"
-      ]
+      ],
+      "children_ids": []
     },
     {
       "node_id": 21,
@@ -490,13 +490,13 @@
       "level": "subgroup",
       "parent_id": 14,
       "depth": 3,
-      "children_ids": [
-        22,
-        57
-      ],
       "member_classes": [
         "eagle",
         "owl"
+      ],
+      "children_ids": [
+        22,
+        57
       ]
     },
     {
@@ -505,10 +505,10 @@
       "level": "leaf",
       "parent_id": 21,
       "depth": 4,
-      "children_ids": [],
       "member_classes": [
         "eagle"
-      ]
+      ],
+      "children_ids": []
     },
     {
       "node_id": 23,
@@ -516,17 +516,17 @@
       "level": "subgroup",
       "parent_id": 14,
       "depth": 3,
-      "children_ids": [
-        24,
-        29,
-        62,
-        68
-      ],
       "member_classes": [
         "flamingo",
         "goose",
         "pelecaniformes",
         "sandpiper"
+      ],
+      "children_ids": [
+        24,
+        29,
+        62,
+        68
       ]
     },
     {
@@ -535,10 +535,10 @@
       "level": "leaf",
       "parent_id": 23,
       "depth": 4,
-      "children_ids": [],
       "member_classes": [
         "flamingo"
-      ]
+      ],
+      "children_ids": []
     },
     {
       "node_id": 25,
@@ -546,10 +546,10 @@
       "level": "leaf",
       "parent_id": 11,
       "depth": 3,
-      "children_ids": [],
       "member_classes": [
         "fly"
-      ]
+      ],
+      "children_ids": []
     },
     {
       "node_id": 26,
@@ -557,10 +557,10 @@
       "level": "leaf",
       "parent_id": 3,
       "depth": 4,
-      "children_ids": [],
       "member_classes": [
         "goat"
-      ]
+      ],
+      "children_ids": []
     },
     {
       "node_id": 27,
@@ -568,15 +568,15 @@
       "level": "coarse_group",
       "parent_id": 1,
       "depth": 2,
-      "children_ids": [
-        28,
-        69,
-        70
-      ],
       "member_classes": [
         "goldfish",
         "seahorse",
         "shark"
+      ],
+      "children_ids": [
+        28,
+        69,
+        70
       ]
     },
     {
@@ -585,10 +585,10 @@
       "level": "leaf",
       "parent_id": 27,
       "depth": 3,
-      "children_ids": [],
       "member_classes": [
         "goldfish"
-      ]
+      ],
+      "children_ids": []
     },
     {
       "node_id": 29,
@@ -596,10 +596,10 @@
       "level": "leaf",
       "parent_id": 23,
       "depth": 4,
-      "children_ids": [],
       "member_classes": [
         "goose"
-      ]
+      ],
+      "children_ids": []
     },
     {
       "node_id": 30,
@@ -607,10 +607,10 @@
       "level": "leaf",
       "parent_id": 8,
       "depth": 4,
-      "children_ids": [],
       "member_classes": [
         "gorilla"
-      ]
+      ],
+      "children_ids": []
     },
     {
       "node_id": 31,
@@ -618,10 +618,10 @@
       "level": "leaf",
       "parent_id": 11,
       "depth": 3,
-      "children_ids": [],
       "member_classes": [
         "grasshopper"
-      ]
+      ],
+      "children_ids": []
     },
     {
       "node_id": 32,
@@ -629,19 +629,19 @@
       "level": "subgroup",
       "parent_id": 2,
       "depth": 3,
-      "children_ids": [
-        33,
-        34,
-        51,
-        65,
-        66
-      ],
       "member_classes": [
         "hamster",
         "hedgehog",
         "mouse",
         "porcupine",
         "rat"
+      ],
+      "children_ids": [
+        33,
+        34,
+        51,
+        65,
+        66
       ]
     },
     {
@@ -650,10 +650,10 @@
       "level": "leaf",
       "parent_id": 32,
       "depth": 4,
-      "children_ids": [],
       "member_classes": [
         "hamster"
-      ]
+      ],
+      "children_ids": []
     },
     {
       "node_id": 34,
@@ -661,10 +661,10 @@
       "level": "leaf",
       "parent_id": 32,
       "depth": 4,
-      "children_ids": [],
       "member_classes": [
         "hedgehog"
-      ]
+      ],
+      "children_ids": []
     },
     {
       "node_id": 35,
@@ -672,10 +672,10 @@
       "level": "leaf",
       "parent_id": 3,
       "depth": 4,
-      "children_ids": [],
       "member_classes": [
         "hippopotamus"
-      ]
+      ],
+      "children_ids": []
     },
     {
       "node_id": 36,
@@ -683,10 +683,10 @@
       "level": "leaf",
       "parent_id": 15,
       "depth": 4,
-      "children_ids": [],
       "member_classes": [
         "hornbill"
-      ]
+      ],
+      "children_ids": []
     },
     {
       "node_id": 37,
@@ -694,17 +694,17 @@
       "level": "coarse_group",
       "parent_id": 10,
       "depth": 2,
-      "children_ids": [
-        38,
-        47,
-        52
-      ],
       "member_classes": [
         "jellyfish",
         "lobster",
         "octopus",
         "oyster",
         "squid"
+      ],
+      "children_ids": [
+        38,
+        47,
+        52
       ]
     },
     {
@@ -713,11 +713,11 @@
       "level": "subgroup",
       "parent_id": 37,
       "depth": 3,
-      "children_ids": [
-        39
-      ],
       "member_classes": [
         "jellyfish"
+      ],
+      "children_ids": [
+        39
       ]
     },
     {
@@ -726,10 +726,10 @@
       "level": "leaf",
       "parent_id": 38,
       "depth": 4,
-      "children_ids": [],
       "member_classes": [
         "jellyfish"
-      ]
+      ],
+      "children_ids": []
     },
     {
       "node_id": 40,
@@ -737,15 +737,15 @@
       "level": "subgroup",
       "parent_id": 2,
       "depth": 3,
-      "children_ids": [
-        41,
-        42,
-        78
-      ],
       "member_classes": [
         "kangaroo",
         "koala",
         "wombat"
+      ],
+      "children_ids": [
+        41,
+        42,
+        78
       ]
     },
     {
@@ -754,10 +754,10 @@
       "level": "leaf",
       "parent_id": 40,
       "depth": 4,
-      "children_ids": [],
       "member_classes": [
         "kangaroo"
-      ]
+      ],
+      "children_ids": []
     },
     {
       "node_id": 42,
@@ -765,10 +765,10 @@
       "level": "leaf",
       "parent_id": 40,
       "depth": 4,
-      "children_ids": [],
       "member_classes": [
         "koala"
-      ]
+      ],
+      "children_ids": []
     },
     {
       "node_id": 43,
@@ -776,10 +776,10 @@
       "level": "leaf",
       "parent_id": 6,
       "depth": 4,
-      "children_ids": [],
       "member_classes": [
         "leopard"
-      ]
+      ],
+      "children_ids": []
     },
     {
       "node_id": 44,
@@ -787,10 +787,10 @@
       "level": "leaf",
       "parent_id": 6,
       "depth": 4,
-      "children_ids": [],
       "member_classes": [
         "lion"
-      ]
+      ],
+      "children_ids": []
     },
     {
       "node_id": 45,
@@ -798,15 +798,15 @@
       "level": "coarse_group",
       "parent_id": 1,
       "depth": 2,
-      "children_ids": [
-        46,
-        72,
-        75
-      ],
       "member_classes": [
         "lizard",
         "snake",
         "turtle"
+      ],
+      "children_ids": [
+        46,
+        72,
+        75
       ]
     },
     {
@@ -815,10 +815,10 @@
       "level": "leaf",
       "parent_id": 45,
       "depth": 3,
-      "children_ids": [],
       "member_classes": [
         "lizard"
-      ]
+      ],
+      "children_ids": []
     },
     {
       "node_id": 47,
@@ -826,11 +826,11 @@
       "level": "subgroup",
       "parent_id": 37,
       "depth": 3,
-      "children_ids": [
-        48
-      ],
       "member_classes": [
         "lobster"
+      ],
+      "children_ids": [
+        48
       ]
     },
     {
@@ -839,10 +839,10 @@
       "level": "leaf",
       "parent_id": 47,
       "depth": 4,
-      "children_ids": [],
       "member_classes": [
         "lobster"
-      ]
+      ],
+      "children_ids": []
     },
     {
       "node_id": 49,
@@ -850,10 +850,10 @@
       "level": "leaf",
       "parent_id": 11,
       "depth": 3,
-      "children_ids": [],
       "member_classes": [
         "mosquito"
-      ]
+      ],
+      "children_ids": []
     },
     {
       "node_id": 50,
@@ -861,10 +861,10 @@
       "level": "leaf",
       "parent_id": 11,
       "depth": 3,
-      "children_ids": [],
       "member_classes": [
         "moth"
-      ]
+      ],
+      "children_ids": []
     },
     {
       "node_id": 51,
@@ -872,10 +872,10 @@
       "level": "leaf",
       "parent_id": 32,
       "depth": 4,
-      "children_ids": [],
       "member_classes": [
         "mouse"
-      ]
+      ],
+      "children_ids": []
     },
     {
       "node_id": 52,
@@ -883,15 +883,15 @@
       "level": "subgroup",
       "parent_id": 37,
       "depth": 3,
-      "children_ids": [
-        53,
-        59,
-        73
-      ],
       "member_classes": [
         "octopus",
         "oyster",
         "squid"
+      ],
+      "children_ids": [
+        53,
+        59,
+        73
       ]
     },
     {
@@ -900,10 +900,10 @@
       "level": "leaf",
       "parent_id": 52,
       "depth": 4,
-      "children_ids": [],
       "member_classes": [
         "octopus"
-      ]
+      ],
+      "children_ids": []
     },
     {
       "node_id": 54,
@@ -911,10 +911,10 @@
       "level": "leaf",
       "parent_id": 3,
       "depth": 4,
-      "children_ids": [],
       "member_classes": [
         "okapi"
-      ]
+      ],
+      "children_ids": []
     },
     {
       "node_id": 55,
@@ -922,10 +922,10 @@
       "level": "leaf",
       "parent_id": 8,
       "depth": 4,
-      "children_ids": [],
       "member_classes": [
         "orangutan"
-      ]
+      ],
+      "children_ids": []
     },
     {
       "node_id": 56,
@@ -933,10 +933,10 @@
       "level": "leaf",
       "parent_id": 6,
       "depth": 4,
-      "children_ids": [],
       "member_classes": [
         "otter"
-      ]
+      ],
+      "children_ids": []
     },
     {
       "node_id": 57,
@@ -944,10 +944,10 @@
       "level": "leaf",
       "parent_id": 21,
       "depth": 4,
-      "children_ids": [],
       "member_classes": [
         "owl"
-      ]
+      ],
+      "children_ids": []
     },
     {
       "node_id": 58,
@@ -955,10 +955,10 @@
       "level": "leaf",
       "parent_id": 3,
       "depth": 4,
-      "children_ids": [],
       "member_classes": [
         "ox"
-      ]
+      ],
+      "children_ids": []
     },
     {
       "node_id": 59,
@@ -966,10 +966,10 @@
       "level": "leaf",
       "parent_id": 52,
       "depth": 4,
-      "children_ids": [],
       "member_classes": [
         "oyster"
-      ]
+      ],
+      "children_ids": []
     },
     {
       "node_id": 60,
@@ -977,10 +977,10 @@
       "level": "leaf",
       "parent_id": 6,
       "depth": 4,
-      "children_ids": [],
       "member_classes": [
         "panda"
-      ]
+      ],
+      "children_ids": []
     },
     {
       "node_id": 61,
@@ -988,10 +988,10 @@
       "level": "leaf",
       "parent_id": 15,
       "depth": 4,
-      "children_ids": [],
       "member_classes": [
         "parrot"
-      ]
+      ],
+      "children_ids": []
     },
     {
       "node_id": 62,
@@ -999,10 +999,10 @@
       "level": "leaf",
       "parent_id": 23,
       "depth": 4,
-      "children_ids": [],
       "member_classes": [
         "pelecaniformes"
-      ]
+      ],
+      "children_ids": []
     },
     {
       "node_id": 63,
@@ -1010,10 +1010,10 @@
       "level": "leaf",
       "parent_id": 3,
       "depth": 4,
-      "children_ids": [],
       "member_classes": [
         "pig"
-      ]
+      ],
+      "children_ids": []
     },
     {
       "node_id": 64,
@@ -1021,10 +1021,10 @@
       "level": "leaf",
       "parent_id": 15,
       "depth": 4,
-      "children_ids": [],
       "member_classes": [
         "pigeon"
-      ]
+      ],
+      "children_ids": []
     },
     {
       "node_id": 65,
@@ -1032,10 +1032,10 @@
       "level": "leaf",
       "parent_id": 32,
       "depth": 4,
-      "children_ids": [],
       "member_classes": [
         "porcupine"
-      ]
+      ],
+      "children_ids": []
     },
     {
       "node_id": 66,
@@ -1043,10 +1043,10 @@
       "level": "leaf",
       "parent_id": 32,
       "depth": 4,
-      "children_ids": [],
       "member_classes": [
         "rat"
-      ]
+      ],
+      "children_ids": []
     },
     {
       "node_id": 67,
@@ -1054,10 +1054,10 @@
       "level": "leaf",
       "parent_id": 3,
       "depth": 4,
-      "children_ids": [],
       "member_classes": [
         "rhinoceros"
-      ]
+      ],
+      "children_ids": []
     },
     {
       "node_id": 68,
@@ -1065,10 +1065,10 @@
       "level": "leaf",
       "parent_id": 23,
       "depth": 4,
-      "children_ids": [],
       "member_classes": [
         "sandpiper"
-      ]
+      ],
+      "children_ids": []
     },
     {
       "node_id": 69,
@@ -1076,10 +1076,10 @@
       "level": "leaf",
       "parent_id": 27,
       "depth": 3,
-      "children_ids": [],
       "member_classes": [
         "seahorse"
-      ]
+      ],
+      "children_ids": []
     },
     {
       "node_id": 70,
@@ -1087,10 +1087,10 @@
       "level": "leaf",
       "parent_id": 27,
       "depth": 3,
-      "children_ids": [],
       "member_classes": [
         "shark"
-      ]
+      ],
+      "children_ids": []
     },
     {
       "node_id": 71,
@@ -1098,10 +1098,10 @@
       "level": "leaf",
       "parent_id": 3,
       "depth": 4,
-      "children_ids": [],
       "member_classes": [
         "sheep"
-      ]
+      ],
+      "children_ids": []
     },
     {
       "node_id": 72,
@@ -1109,10 +1109,10 @@
       "level": "leaf",
       "parent_id": 45,
       "depth": 3,
-      "children_ids": [],
       "member_classes": [
         "snake"
-      ]
+      ],
+      "children_ids": []
     },
     {
       "node_id": 73,
@@ -1120,10 +1120,10 @@
       "level": "leaf",
       "parent_id": 52,
       "depth": 4,
-      "children_ids": [],
       "member_classes": [
         "squid"
-      ]
+      ],
+      "children_ids": []
     },
     {
       "node_id": 74,
@@ -1131,10 +1131,10 @@
       "level": "leaf",
       "parent_id": 6,
       "depth": 4,
-      "children_ids": [],
       "member_classes": [
         "tiger"
-      ]
+      ],
+      "children_ids": []
     },
     {
       "node_id": 75,
@@ -1142,10 +1142,10 @@
       "level": "leaf",
       "parent_id": 45,
       "depth": 3,
-      "children_ids": [],
       "member_classes": [
         "turtle"
-      ]
+      ],
+      "children_ids": []
     },
     {
       "node_id": 76,
@@ -1153,10 +1153,10 @@
       "level": "leaf",
       "parent_id": 18,
       "depth": 4,
-      "children_ids": [],
       "member_classes": [
         "whale"
-      ]
+      ],
+      "children_ids": []
     },
     {
       "node_id": 77,
@@ -1164,10 +1164,10 @@
       "level": "leaf",
       "parent_id": 6,
       "depth": 4,
-      "children_ids": [],
       "member_classes": [
         "wolf"
-      ]
+      ],
+      "children_ids": []
     },
     {
       "node_id": 78,
@@ -1175,10 +1175,10 @@
       "level": "leaf",
       "parent_id": 40,
       "depth": 4,
-      "children_ids": [],
       "member_classes": [
         "wombat"
-      ]
+      ],
+      "children_ids": []
     },
     {
       "node_id": 79,
@@ -1186,10 +1186,10 @@
       "level": "leaf",
       "parent_id": 15,
       "depth": 4,
-      "children_ids": [],
       "member_classes": [
         "woodpecker"
-      ]
+      ],
+      "children_ids": []
     },
     {
       "node_id": 80,
@@ -1197,10 +1197,10 @@
       "level": "leaf",
       "parent_id": 3,
       "depth": 4,
-      "children_ids": [],
       "member_classes": [
         "zebra"
-      ]
+      ],
+      "children_ids": []
     }
   ]
 }

@@ -137,12 +137,22 @@ def encode_paths(model, tf, device, paths, batch_size=32):
     return np.concatenate(feats, axis=0) if feats else np.zeros((0, 1), np.float32)
 
 
+def find_dataset(root):
+    """Folder yang berisi train/ dan test/ (sama dengan Seksi 1 notebook)."""
+    for base in [root / "data", root / "dataset", root]:
+        if (base / "train").is_dir():
+            return base
+    for p in root.rglob("train"):
+        if p.is_dir() and (p.parent / "test").is_dir():
+            return p.parent
+    raise SystemExit("Folder dataset berisi train/ dan test/ tidak ditemukan")
+
+
 def load_meta():
     if not META.exists():
         raise SystemExit("meta.pkl tidak ada. Jalankan Seksi 1 notebook dulu.")
     df = pd.read_pickle(META)
     # meta.pkl bisa berasal dari mesin lain: susun ulang path dari image_id.
-    from hosr.data import find_dataset
     data_dir = find_dataset(ROOT)
     df["path"] = [str(data_dir / iid) for iid in df["image_id"]]
     train = df[df.split == "train"].reset_index(drop=True)

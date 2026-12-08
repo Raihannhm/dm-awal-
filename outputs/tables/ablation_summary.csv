@@ -1,77 +1,19 @@
-ablation,setting,metric,value
-A1_backbone,dinov2_vits14,M1_macroF1,0.9619581038037358
-A1_backbone,dinov2_vits14,M2_auroc,0.9454376747675416
-A1_backbone,dinov2_vits14,M3_separation,3.280039611258385
-A1_backbone,dinov2_vits14,skor_komposit,0.9609506673235387
-A1_backbone,bioclip2,M1_macroF1,0.971438621276372
-A1_backbone,bioclip2,M2_auroc,0.9285333882032522
-A1_backbone,bioclip2,M3_separation,2.650098398647839
-A1_backbone,bioclip2,skor_komposit,0.7181609043812092
-A1_backbone,clip_vitb16,M1_macroF1,0.9548338346153529
-A1_backbone,clip_vitb16,M2_auroc,0.9084700632602137
-A1_backbone,clip_vitb16,M3_separation,2.7677239017847444
-A1_backbone,clip_vitb16,skor_komposit,0.6050071130742204
-A1_backbone,resnet50,M1_macroF1,0.901083499314284
-A1_backbone,resnet50,M2_auroc,0.9310325240356038
-A1_backbone,resnet50,M3_separation,2.723399583954739
-A1_backbone,resnet50,skor_komposit,0.4634020982572961
-A1_backbone,efficientnet_b0,M1_macroF1,0.8905109261205549
-A1_backbone,efficientnet_b0,M2_auroc,0.9227463496334787
-A1_backbone,efficientnet_b0,M3_separation,2.284590839857686
-A1_backbone,efficientnet_b0,skor_komposit,0.23816312983824361
-A1_backbone,bioclip,M1_macroF1,0.9305689883293397
-A1_backbone,bioclip,M2_auroc,0.8659613810651972
-A1_backbone,bioclip,M3_separation,2.3855198499656396
-A1_backbone,bioclip,skor_komposit,0.19879209648246432
-A2_PCA,"dim=tanpa,whiten=False",M1_macroF1,0.9619581038037358
-A2_PCA,"dim=tanpa,whiten=False",M2_auroc,0.9454376747675416
-A2_PCA,"dim=64,whiten=False",M1_macroF1,0.9459615327043446
-A2_PCA,"dim=64,whiten=False",M2_auroc,0.9399923464706476
-A2_PCA,"dim=64,whiten=True",M1_macroF1,0.9415892503539496
-A2_PCA,"dim=64,whiten=True",M2_auroc,0.9358810992005527
-A2_PCA,"dim=128,whiten=False",M1_macroF1,0.9572444804038088
-A2_PCA,"dim=128,whiten=False",M2_auroc,0.9452804138588404
-A2_PCA,"dim=128,whiten=True",M1_macroF1,0.9590998080834128
-A2_PCA,"dim=128,whiten=True",M2_auroc,0.945529917964932
-A2_PCA,"dim=256,whiten=False",M1_macroF1,0.9627152213565191
-A2_PCA,"dim=256,whiten=False",M2_auroc,0.946909105162757
-A2_PCA,"dim=256,whiten=True",M1_macroF1,0.9702642231815337
-A2_PCA,"dim=256,whiten=True",M2_auroc,0.9466622462196984
-A3_formula,formula A,retention,0.855572523882333
-A3_formula,formula A,mislabel,0.07517328508745233
-A3_formula,formula B,retention,0.8547812435627394
-A3_formula,formula B,mislabel,0.08274864446049422
-A3_formula,formula C,retention,0.8529713446306846
-A3_formula,formula C,mislabel,0.07389472432302895
-A4_margin,margin=0,retention,0.8529713446306846
-A4_margin,margin=0,mislabel,0.07389472432302895
-A4_margin,margin=0.05,retention,0.8586154392355153
-A4_margin,margin=0.05,mislabel,0.07752873089373377
-A4_margin,margin=0.1,retention,0.8502900734569899
-A4_margin,margin=0.1,mislabel,0.08390600497786242
-A5_centering,tanpa centering,closed_set_accuracy,0.9626596550908957
-A5_centering,centering class-balanced,closed_set_accuracy,0.9642003398396728
-A6_backbone_rute,clip_vitb16,M6_rute_tepat,0.8775981524249422
-A6_backbone_rute,clip_vitb16,M6_rute_salah,0.07505773672055427
-A6_backbone_rute,clip_vitb16,M6_rute_root,0.04734411085450346
-A6_backbone_rute,dinov2_vits14,M6_rute_tepat,0.8329484218629715
-A6_backbone_rute,dinov2_vits14,M6_rute_salah,0.11277906081601231
-A6_backbone_rute,dinov2_vits14,M6_rute_root,0.054272517321016164
-A6_backbone_rute,bioclip2,M6_rute_tepat,0.7994611239414935
-A6_backbone_rute,bioclip2,M6_rute_salah,0.12971516551193227
-A6_backbone_rute,bioclip2,M6_rute_root,0.07082371054657428
-A6_backbone_rute,bioclip,M6_rute_tepat,0.7555812163202463
-A6_backbone_rute,bioclip,M6_rute_salah,0.1766743648960739
-A6_backbone_rute,bioclip,M6_rute_root,0.06774441878367975
-A6_backbone_rute,resnet50,M6_rute_tepat,0.7517321016166282
-A6_backbone_rute,resnet50,M6_rute_salah,0.1859122401847575
-A6_backbone_rute,resnet50,M6_rute_root,0.06235565819861432
-A6_backbone_rute,efficientnet_b0,M6_rute_tepat,0.7509622786759046
-A6_backbone_rute,efficientnet_b0,M6_rute_salah,0.17128560431100848
-A6_backbone_rute,efficientnet_b0,M6_rute_root,0.07775211701308699
-A7_target_retention,target 0.8,retention,0.8036368967463274
-A7_target_retention,target 0.8,mislabel,0.059694210330065396
-A7_target_retention,target 0.85,retention,0.8529713446306846
-A7_target_retention,target 0.85,mislabel,0.07389472432302895
-A7_target_retention,target 0.9,retention,0.9034403561202886
-A7_target_retention,target 0.9,mislabel,0.1102290201301425
+ablasi,setting,metrik_1,nilai_1,metrik_2,nilai_2,terpilih
+A1 backbone leaf,dinov2_vits14,skor_komposit,0.9609506673235387,M2_auroc,0.9454376747675416,True
+A1 backbone leaf,bioclip2,skor_komposit,0.7181609043812092,M2_auroc,0.9285333882032522,False
+A1 backbone leaf,clip_vitb16,skor_komposit,0.6050071130742204,M2_auroc,0.9084700632602137,False
+A1 backbone leaf,resnet50,skor_komposit,0.4634020982572961,M2_auroc,0.9310325240356038,False
+A1 backbone leaf,efficientnet_b0,skor_komposit,0.23816312983824361,M2_auroc,0.9227463496334787,False
+A1 backbone leaf,bioclip,skor_komposit,0.19879209648246432,M2_auroc,0.8659613810651972,False
+A2 prototipe per kelas,k=1 (gamma 1.5),retention,0.8895524484063445,mislabel,0.11316376391397663,False
+A2 prototipe per kelas,k=2 (gamma 1.5),retention,0.8924847056417988,mislabel,0.1087592362435758,False
+A2 prototipe per kelas,k=3 (gamma 1),retention,0.8529713446306846,mislabel,0.07389472432302895,True
+A3 backbone rute,clip_vitb16,M6_rute_tepat,0.8775981524249422,M6_rute_salah,0.07505773672055427,True
+A3 backbone rute,dinov2_vits14,M6_rute_tepat,0.8329484218629715,M6_rute_salah,0.11277906081601231,False
+A3 backbone rute,bioclip2,M6_rute_tepat,0.7994611239414935,M6_rute_salah,0.12971516551193227,False
+A3 backbone rute,bioclip,M6_rute_tepat,0.7555812163202463,M6_rute_salah,0.1766743648960739,False
+A3 backbone rute,resnet50,M6_rute_tepat,0.7517321016166282,M6_rute_salah,0.1859122401847575,False
+A3 backbone rute,efficientnet_b0,M6_rute_tepat,0.7509622786759046,M6_rute_salah,0.17128560431100848,False
+A4 target retention,">= 0.8 (k=3, gamma 1)",retention,0.8529713446306846,mislabel,0.07389472432302895,False
+A4 target retention,">= 0.85 (k=3, gamma 1)",retention,0.8529713446306846,mislabel,0.07389472432302895,True
+A4 target retention,">= 0.9 (k=3, gamma 2)",retention,0.931604612503393,mislabel,0.15035839797975525,False
