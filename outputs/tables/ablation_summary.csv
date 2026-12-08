@@ -1,10 +1,10 @@
 ablasi,setting,metrik_1,nilai_1,metrik_2,nilai_2,terpilih
-A1 backbone leaf,dinov2_vits14,skor_komposit,0.9609506673235387,M2_auroc,0.9454376747675416,True
-A1 backbone leaf,bioclip2,skor_komposit,0.7181609043812092,M2_auroc,0.9285333882032522,False
-A1 backbone leaf,clip_vitb16,skor_komposit,0.6050071130742204,M2_auroc,0.9084700632602137,False
-A1 backbone leaf,resnet50,skor_komposit,0.4634020982572961,M2_auroc,0.9310325240356038,False
-A1 backbone leaf,efficientnet_b0,skor_komposit,0.23816312983824361,M2_auroc,0.9227463496334787,False
-A1 backbone leaf,bioclip,skor_komposit,0.19879209648246432,M2_auroc,0.8659613810651972,False
+A1 backbone leaf,dinov2_vits14,skor_komposit,0.9609506673235391,M2_auroc,0.9454376747675416,True
+A1 backbone leaf,bioclip2,skor_komposit,0.718160903756042,M2_auroc,0.9285333882032524,False
+A1 backbone leaf,clip_vitb16,skor_komposit,0.6050071128197779,M2_auroc,0.9084700632602137,False
+A1 backbone leaf,resnet50,skor_komposit,0.46340209678482197,M2_auroc,0.9310325240356038,False
+A1 backbone leaf,efficientnet_b0,skor_komposit,0.2381631298382434,M2_auroc,0.9227463496334787,False
+A1 backbone leaf,bioclip,skor_komposit,0.19879209437666878,M2_auroc,0.8659613810651972,False
 A2 prototipe per kelas,k=1 (gamma 1.5),retention,0.8895524484063445,mislabel,0.11316376391397663,False
 A2 prototipe per kelas,k=2 (gamma 1.5),retention,0.8924847056417988,mislabel,0.1087592362435758,False
 A2 prototipe per kelas,k=3 (gamma 1),retention,0.8529713446306846,mislabel,0.07389472432302895,True

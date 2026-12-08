@@ -43,7 +43,7 @@ def build_runtime():
 def predict_batch(Z, R, rt):
     """Z: fitur ruang leaf, R: fitur ruang rute (satu baris per gambar)."""
     tax, classes = rt["taxonomy"], rt["classes"]
-    Z = l2norm(np.atleast_2d(Z))
+    Z = normalize(np.atleast_2d(Z))
     nearest, d1, is_leaf = leaf_decision(bank_distances(Z, rt["leaf_bank"]), rt["tau_leaf"])
     d_root = 1.0 - Z @ rt["root_centroid"]
     is_ood = ~is_leaf & (d_root > rt["tau_root"])
@@ -51,7 +51,7 @@ def predict_batch(Z, R, rt):
     route_node = np.full(len(Z), tax.root_id)
     share = np.full(len(Z), np.nan)
     if need_route.any():
-        sims = l2norm(np.atleast_2d(R)[need_route]) @ rt["route_P"].T
+        sims = normalize(np.atleast_2d(R)[need_route]) @ rt["route_P"].T
         route_node[need_route], share[need_route] = route_taxonomy(
             tax, sims, classes, k=rt["route_k"], alpha=rt["route_alpha"])
     records = []
@@ -86,7 +86,7 @@ def predict_image(img_path, rt=None):
     features = {}   # backbone -> fitur L2 (cukup sekali bila leaf & rute sama)
     for name in {rt["leaf_space"]["backbone"], rt["route_space"]["backbone"]}:
         model, transform, device, _ = load_model(name)
-        features[name] = l2norm(encode_paths(model, transform, device, [str(img_path)],
+        features[name] = normalize(encode_paths(model, transform, device, [str(img_path)],
                                              batch_size=1))
     out = predict_batch(features[rt["leaf_space"]["backbone"]],
                         features[rt["route_space"]["backbone"]], rt)[0]

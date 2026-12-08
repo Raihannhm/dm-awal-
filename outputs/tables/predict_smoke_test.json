@@ -1,7 +1,7 @@
 [
   {
     "distance": 0.26193541288375854,
-    "threshold": 0.43747708201408386,
+    "threshold": 0.43747711181640625,
     "nearest_leaf": "antelope",
     "nearest_leaf_distance": 0.26193541288375854,
     "route_share": NaN,
@@ -21,7 +21,7 @@
   },
   {
     "distance": 0.24537765979766846,
-    "threshold": 0.516316294670105,
+    "threshold": 0.5163162350654602,
     "nearest_leaf": "moth",
     "nearest_leaf_distance": 0.24537765979766846,
     "route_share": NaN,
@@ -40,7 +40,7 @@
   },
   {
     "distance": 0.26193541288375854,
-    "threshold": 0.43747708201408386,
+    "threshold": 0.43747711181640625,
     "nearest_leaf": "antelope",
     "nearest_leaf_distance": 0.26193541288375854,
     "route_share": NaN,
@@ -60,7 +60,7 @@
   },
   {
     "distance": 0.34342360496520996,
-    "threshold": 0.43747708201408386,
+    "threshold": 0.43747711181640625,
     "nearest_leaf": "antelope",
     "nearest_leaf_distance": 0.34342360496520996,
     "route_share": NaN,
@@ -99,11 +99,11 @@
     "true_class": NaN
   },
   {
-    "distance": 0.5683716535568237,
-    "threshold": 0.2944900393486023,
+    "distance": 0.568371593952179,
+    "threshold": 0.2944900691509247,
     "nearest_leaf": "lobster",
-    "nearest_leaf_distance": 0.5683716535568237,
-    "route_share": 0.8071931104873508,
+    "nearest_leaf_distance": 0.568371593952179,
+    "route_share": 0.8071931093423387,
     "prediction": "Invertebrata Laut",
     "level": "sub_cluster",
     "node_id": 37,
@@ -117,10 +117,10 @@
     "true_class": NaN
   },
   {
-    "distance": 0.25249671936035156,
+    "distance": 0.2524968385696411,
     "threshold": 0.41799336671829224,
     "nearest_leaf": "kangaroo",
-    "nearest_leaf_distance": 0.25249671936035156,
+    "nearest_leaf_distance": 0.2524968385696411,
     "route_share": NaN,
     "prediction": "kangaroo",
     "level": "leaf",

@@ -13,15 +13,9 @@
 # norma L2.
 
 # %%
+from extract_features import order_hash   # SHA-256 urutan image_id, sama dengan saat ekstraksi
+
 FEAT_DIR = Path(CFG["CACHE_DIR"]) / "features"
-
-
-def order_hash(ids):
-    """SHA-256 urutan image_id (harus sama dengan saat ekstraksi)."""
-    h = hashlib.sha256()
-    for x in ids:
-        h.update(str(x).encode("utf-8")); h.update(b"\n")
-    return h.hexdigest()
 
 
 def check_feature_cache(feature_dir, expected_hash):

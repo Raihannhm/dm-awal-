@@ -21,13 +21,16 @@
 # terdekat (modul klasifikasi) di atas hierarki.
 
 # %%
-# Fungsi bantu: bangun pohon taksonomi dari config.
+# Fungsi bantu: bangun pohon taksonomi dari config (struktur graf memakai networkx).
 from types import SimpleNamespace
+
+import networkx as nx
 
 
 def build_taxonomy(tax_cfg):
     """Pohon (SimpleNamespace): nodes[i] punya node_id, label, level, parent_id,
-    depth, member_classes, children_ids. Juga leaf_of, node_of_label, route_labels."""
+    depth, member_classes, children_ids. Juga leaf_of, node_of_label, route_labels, dan
+    graph (networkx, tak berarah) dengan node tambahan "OOD" sebagai anak root."""
     vs_label = tax_cfg["label_vertebrate_status"]
     entries = sorted(tax_cfg["classes"].items())
     nodes, child_of = [], {}
@@ -57,10 +60,13 @@ def build_taxonomy(tax_cfg):
         while parent != 0:                       # catat kelas di semua nenek moyang
             nodes[parent].member_classes.append(cls)
             parent = nodes[parent].parent_id
+    graph = nx.Graph([(n.parent_id, n.node_id) for n in nodes if n.parent_id is not None])
+    graph.add_edge("OOD", 0)                     # Non-Hewan diperlakukan sebagai anak root
     node_of_label = {n.label: n.node_id for n in nodes if n.level != "leaf"}
     assert len(node_of_label) == sum(n.level != "leaf" for n in nodes), "label internal harus unik"
     return SimpleNamespace(
-        nodes=nodes, root_id=0, height=max(n.depth for n in nodes), classes=[c for c, _ in entries],
+        nodes=nodes, graph=graph, root_id=0, height=max(n.depth for n in nodes),
+        classes=[c for c, _ in entries],
         out_label=tax_cfg.get("out_of_domain_label", "Non-Hewan"), leaf_of=leaf_of,
         node_of_label=node_of_label,
         route_labels={c: (e["subgroup"], e["coarse_group"], vs_label[e["vertebrate_status"]])
@@ -71,11 +77,7 @@ def build_taxonomy(tax_cfg):
 # Fungsi bantu: navigasi pohon dan rute voting k-tetangga.
 def path_to_root(tax, node_id):
     """Daftar node dari ``node_id`` naik sampai root (inklusif)."""
-    path = []
-    while node_id is not None:
-        path.append(int(node_id))
-        node_id = tax.nodes[node_id].parent_id
-    return path
+    return [int(x) for x in nx.shortest_path(tax.graph, int(node_id), tax.root_id)]
 
 
 def ancestor_labels(tax, class_name):

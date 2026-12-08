@@ -43,15 +43,8 @@ def judge_unknown(level, prediction, true_labels):
 # %%
 # Fungsi bantu: jarak antar node dan node ideal untuk Hierarchical Appropriateness (HA).
 def tree_distance(tax, a, b):
-    """Jumlah sisi antara dua node; 'OOD' dianggap anak root."""
-    def ancestors(x):
-        return ["OOD", tax.root_id] if x == "OOD" else path_to_root(tax, x)
-
-    def depth(x):
-        return 1 if x == "OOD" else tax.nodes[x].depth
-
-    lca = next(x for x in ancestors(a) if x in set(ancestors(b)))
-    return depth(a) + depth(b) - 2 * depth(lca)
+    """Jumlah sisi antara dua node (networkx); 'OOD' adalah anak root di tax.graph."""
+    return nx.shortest_path_length(tax.graph, a, b)
 
 
 def ideal_node(tax, true_labels, known_classes):
@@ -254,7 +247,7 @@ from extract_features import encode_paths, load_model
 
 def encode_files(backbone, paths):
     model, transform, device, _ = load_model(backbone)
-    return l2norm(encode_paths(model, transform, device, paths, batch_size=32))
+    return normalize(encode_paths(model, transform, device, paths, batch_size=32))
 
 
 # %%

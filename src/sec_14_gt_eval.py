@@ -12,12 +12,9 @@
 # %%
 # Fungsi bantu: label benar (spesifik -> umum) satu kelas unknown dari config GT.
 def unknown_true_labels(entry, vs_labels):
-    labels_ok = []
-    for label in [entry.get("subgroup"), *entry.get("also_correct", []),
-                  entry.get("coarse_group"), vs_labels[entry["vertebrate_status"]]]:
-        if label and label not in labels_ok:
-            labels_ok.append(label)
-    return labels_ok
+    candidates = [entry.get("subgroup"), *entry.get("also_correct", []),
+                  entry.get("coarse_group"), vs_labels[entry["vertebrate_status"]]]
+    return list(dict.fromkeys(label for label in candidates if label))   # unik, urutan tetap
 
 
 GT_TAX = load_json(Path(CFG["CONFIG_DIR"]) / "gt_unknown_taxonomy.json")["classes"]

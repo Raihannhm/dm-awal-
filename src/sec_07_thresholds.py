@@ -48,8 +48,8 @@ def class_prototype_bank(Z, y, classes, k, seed=42):
 
 def bank_distances(Z, bank):
     """Jarak (n, n_kelas): jarak cosine minimum tiap sampel ke bank prototipe kelas."""
-    unit_bank = l2norm(bank.reshape(-1, bank.shape[-1])).reshape(bank.shape)
-    return 1.0 - np.einsum("nd,ckd->nck", l2norm(Z), unit_bank).max(axis=2)
+    unit_bank = normalize(bank.reshape(-1, bank.shape[-1])).reshape(bank.shape)
+    return 1.0 - np.einsum("nd,ckd->nck", normalize(Z), unit_bank).max(axis=2)
 
 
 def leaf_decision(D, tau):
@@ -80,7 +80,7 @@ def oof_own_distances(Z, y, groups, classes, k, n_splits=3, seed=42):
 
 def root_centroid(class_protos):
     """Centroid root = L2(rata-rata prototipe semua kelas known)."""
-    return l2norm(np.asarray(class_protos).mean(axis=0, keepdims=True))[0]
+    return normalize(np.asarray(class_protos).mean(axis=0, keepdims=True))[0]
 
 
 def oof_root_distances(Z, y, groups, classes, n_splits=3, seed=42):
@@ -88,7 +88,7 @@ def oof_root_distances(Z, y, groups, classes, n_splits=3, seed=42):
     d = np.zeros(len(Z), dtype=np.float32)
     folds = StratifiedGroupKFold(n_splits=n_splits, shuffle=True, random_state=seed)
     for tr, va in folds.split(Z, y, groups):
-        d[va] = 1.0 - l2norm(Z[va]) @ root_centroid(prototypes(Z[tr], y[tr], classes)[0])
+        d[va] = 1.0 - normalize(Z[va]) @ root_centroid(prototypes(Z[tr], y[tr], classes)[0])
     return d
 
 

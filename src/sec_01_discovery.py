@@ -33,12 +33,9 @@ def find_dataset(root):
 
 
 def md5_file(path):
-    """MD5 isi berkas (dibaca per 1 MB)."""
-    h = hashlib.md5()
+    """MD5 isi berkas (hashlib.file_digest membaca berkas per blok)."""
     with open(path, "rb") as f:
-        for chunk in iter(lambda: f.read(1 << 20), b""):
-            h.update(chunk)
-    return h.hexdigest()
+        return hashlib.file_digest(f, "md5").hexdigest()
 
 
 # %%
@@ -49,10 +46,7 @@ def compute_phash(img, hash_size=8, highfreq_factor=4):
     gray = np.asarray(img.convert("L").resize((size, size), Image.LANCZOS), dtype=np.float64)
     bits = dctn(gray, norm="ortho")[:hash_size, :hash_size]
     bits = bits > np.median(bits[1:, :])
-    value = 0
-    for b in bits.flatten():
-        value = (value << 1) | int(bool(b))
-    return value
+    return int.from_bytes(np.packbits(bits).tobytes(), "big")   # 64 bit -> int
 
 
 # %%

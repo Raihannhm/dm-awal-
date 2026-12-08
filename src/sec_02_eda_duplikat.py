@@ -43,41 +43,40 @@ fig.tight_layout(); fig.savefig(FIG / "eda_train_test_stats.png", bbox_inches="t
 plt.show()
 
 # %%
-# Fungsi bantu: grup duplikat (union-find) dan near-duplicate test-train.
+# Fungsi bantu: grup duplikat (komponen terhubung graf) dan near-duplicate test-train.
+from scipy.sparse import coo_matrix
+from scipy.sparse.csgraph import connected_components
+from scipy.spatial.distance import cdist, pdist, squareform
+
+
 def hamming64(a, b):
     return int((int(a) ^ int(b)).bit_count())
 
 
+def phash_bits(phashes):
+    """pHash 64-bit (int) -> matriks bit (n, 64) untuk jarak Hamming scipy."""
+    as_bytes = np.array([int(h).to_bytes(8, "big") for h in phashes], dtype="S8")
+    return np.unpackbits(as_bytes.view(np.uint8).reshape(-1, 8), axis=1).astype(bool)
+
+
 def build_dup_groups(df, phash_thr=6):
-    """Nomor grup per baris: MD5 identik atau pHash Hamming <= thr digabung."""
-    parent = list(range(len(df)))
+    """Nomor grup per baris: MD5 identik atau pHash Hamming <= thr digabung.
 
-    def find(x):
-        while parent[x] != x:
-            parent[x] = parent[parent[x]]
-            x = parent[x]
-        return x
-
-    first_with_md5 = {}
-    for i, m in enumerate(df["md5"].values):
-        if m and m in first_with_md5:
-            parent[find(i)] = find(first_with_md5[m])
-        elif m:
-            first_with_md5[m] = i
-    phashes = [int(x) for x in df["phash"].values]
-    for i in range(len(df)):
-        for j in range(i + 1, len(df)):
-            if hamming64(phashes[i], phashes[j]) <= phash_thr and find(i) != find(j):
-                parent[find(j)] = find(i)
-    roots = {}
-    return np.array([roots.setdefault(find(i), len(roots)) for i in range(len(df))])
+    Setiap pasangan duplikat menjadi sisi graf; grup = komponen terhubung."""
+    bits = phash_bits(df["phash"].values)
+    close = squareform(pdist(bits, "hamming") * bits.shape[1] <= phash_thr)
+    md5 = df["md5"].to_numpy(dtype=str)
+    same_md5 = (md5[:, None] == md5[None, :]) & (md5[:, None] != "")
+    graph = coo_matrix(close | same_md5)
+    _, group = connected_components(graph, directed=False)
+    return group   # nomor grup urut kemunculan baris pertamanya
 
 
 def cross_duplicates(train, test, phash_thr=6):
     """Indeks test yang near-duplicate (pHash) dengan salah satu gambar train."""
-    train_hashes = [int(x) for x in train["phash"].values]
-    return [i for i, p in enumerate(test["phash"].values)
-            if any(hamming64(p, q) <= phash_thr for q in train_hashes)]
+    train_bits, test_bits = phash_bits(train["phash"].values), phash_bits(test["phash"].values)
+    hamming = cdist(test_bits, train_bits, "hamming") * train_bits.shape[1]
+    return np.flatnonzero((hamming <= phash_thr).any(axis=1)).tolist()
 
 
 # %%
