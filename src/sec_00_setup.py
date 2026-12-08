@@ -66,6 +66,11 @@ TAB, FIG, ART = Path(CFG["TABLE_DIR"]), Path(CFG["FIG_DIR"]), Path(CFG["ARTIFACT
 os.environ.setdefault("MPLCONFIGDIR", str(ROOT / "outputs" / "cache" / "mpl"))
 import matplotlib.pyplot as plt
 
+try:  # pastikan figur tampil di notebook walau MPLBACKEND=Agg di environment
+    get_ipython().run_line_magic("matplotlib", "inline")
+except NameError:
+    pass
+
 plt.rcParams.update({"figure.dpi": 110, "savefig.dpi": 140, "font.size": 10,
                      "axes.titlesize": 12, "legend.fontsize": 9})
 
