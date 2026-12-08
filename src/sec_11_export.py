@@ -1,16 +1,16 @@
 # %% [markdown]
-# ## Seksi 12 - Export Artefak & Pipeline Inferensi
+# ## Seksi 11 - Export Hasil & Konfigurasi
 #
 # Seksi ini menulis keluaran yang dipakai pengguna:
 # `results_test.csv` (prediksi per gambar test), `summary_by_level.csv`,
-# `config.json`, dan salinan artefak ke `outputs/artifacts/`. Format kolom
-# mengikuti PLAN_ADDENDUM bagian G sehingga dapat diperiksa otomatis.
+# dan `config.json`. Artefak inferensi sudah ditulis Seksi 5-7 ke
+# `outputs/artifacts/`; di sini hanya diperiksa kelengkapannya.
 
 # %%
 OUT_DIR = Path(CFG["OUT_DIR"])
 
 
-def export_results(pred_records, df_ref, tag=""):
+def export_results(pred_records, df_ref):
     """Tulis results_test.csv + summary_by_level.csv dari daftar dict prediksi."""
     out = pd.DataFrame(pred_records)
     out.insert(0, "image_id", df_ref.image_id.values)
@@ -25,8 +25,6 @@ def export_results(pred_records, df_ref, tag=""):
             .reset_index(name="jumlah").sort_values(["level", "jumlah"],
                                                     ascending=[True, False]))
     summ.to_csv(OUT_DIR / "summary_by_level.csv", index=False)
-    if tag:
-        print(f"[export] {tag}: {len(out)} baris")
     return out
 
 
@@ -41,23 +39,23 @@ import sklearn, scipy
 config_out = {
     "project": "Hierarchical Open-Set Recognition (rute taksonomi)",
     "seed": SEED,
-    "dataset": {"data_dir": CFG["DATA_DIR"], "n_train": int(len(train_df)),
+    "dataset": {"data_dir": os.path.relpath(CFG["DATA_DIR"], ROOT), "n_train": int(len(train_df)),
                 "n_test": int(len(test_df)), "n_classes": len(CLASSES)},
     "backbone_final": RUNTIME["space"]["backbone"],
     "pca_final": {"dim": RUNTIME["space"]["dim"], "whiten": RUNTIME["space"]["whiten"],
                   "dim_out": int(Z_train.shape[1])},
-    "linkage_pohon_clustering": LINKAGE_FINAL,
-    "threshold": RUNTIME["threshold_meta"],
-    "route": {"backbone": RUNTIME["route_space"]["backbone"], "k": RUNTIME["route_k"],
-              "alpha": RUNTIME["route_alpha"]},
+    "route_backbone": RUNTIME["route_space"]["backbone"],
+    "thresholds": {"leaf": {k: v for k, v in RUNTIME["thresholds"]["leaf"].items() if k != "tau"},
+                   "root": RUNTIME["thresholds"]["root"],
+                   "route": RUNTIME["thresholds"]["route"]},
     "out_of_domain_label": RUNTIME["taxonomy"].out_label,
     "n_taxonomy_nodes": len(RUNTIME["taxonomy"].nodes),
     "libs": {"numpy": np.__version__, "pandas": pd.__version__,
              "scipy": scipy.__version__, "sklearn": sklearn.__version__,
              "torch": getattr(__import__("torch"), "__version__", "?")},
     "artifacts": ["space_final.joblib", "class_prototypes.npy", "class_prototype_bank.npy",
-                  "tree.json", "node_thresholds.json", "taxonomy_tree.json",
-                  "route_prototypes.npy", "route_space.json"],
+                  "thresholds.json", "taxonomy_tree.json", "route_prototypes.npy",
+                  "route_space.json"],
     "configs": ["configs/taxonomy.json"],
 }
 save_json(config_out, OUT_DIR / "config.json")
@@ -66,7 +64,7 @@ assert not _missing_art, f"artefak inferensi hilang: {_missing_art}"
 print("config.json tersimpan; semua artefak inferensi ada di outputs/artifacts/.")
 
 # %% [markdown]
-# ### Temuan Seksi 12
+# ### Temuan Seksi 11
 #
 # Semua keluaran siap pakai: `results_test.csv` dengan kolom wajib lengkap,
 # ringkasan per level, dan `config.json` yang mencatat seluruh keputusan
@@ -80,7 +78,6 @@ display(Markdown(
     f"kolom {', '.join(test_results_df.columns)}. Distribusi level: "
     + ", ".join(f"{k}={v}" for k, v in test_results_df.level.value_counts().items())
     + f". Konfigurasi final (backbone leaf `{config_out['backbone_final']}`, rute "
-    f"`{config_out['route']['backbone']}` k={config_out['route']['k']} "
-    f"alpha={config_out['route']['alpha']}, formula threshold "
-    f"`{RUNTIME['threshold_meta']['formula']}`) tersimpan di `outputs/config.json`."
+    f"`{config_out['route_backbone']}` k={ROUTE_K} alpha={ROUTE_ALPHA:g}, threshold leaf "
+    f"formula {FORMULA_FINAL}) tersimpan di `outputs/config.json`."
 ))

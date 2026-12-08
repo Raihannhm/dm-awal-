@@ -196,3 +196,55 @@ def cross_duplicates(train_df, test_df, phash_thr: int = 6):
                 out.append(i)
                 break
     return out
+
+
+# MD5 resmi tiap batch CIFAR-10 (sama dengan daftar torchvision). Batch hanya
+# di-unpickle bila MD5-nya cocok, sehingga arsip rusak/asing tidak dieksekusi.
+CIFAR10_MD5 = {
+    "data_batch_1": "c99cafc152244af753f735de768cd75f",
+    "data_batch_2": "d4bba439e000b95fd0a9bffe97cbabec",
+    "data_batch_3": "54ebc095f3ab1f0389bbae665268c751",
+    "data_batch_4": "634d18415352ddfa80567beed471001a",
+    "data_batch_5": "482c414d41f54cd18b22e5b47cb7c3cb",
+    "test_batch": "40351d587109b95175f43aff81a1287e",
+}
+CIFAR10_CLASSES = ["airplane", "automobile", "bird", "cat", "deer",
+                   "dog", "frog", "horse", "ship", "truck"]
+
+
+def load_cifar10_images(tar_path, class_names, per_class=100, seed=42):
+    """Ambil ``per_class`` gambar (32x32 RGB uint8) tiap kelas CIFAR-10.
+
+    Dibaca dari arsip resmi ``cifar-10-python.tar.gz``; batch pertama yang utuh
+    (MD5 cocok) dipakai, sehingga arsip yang terpotong pun tetap bisa dipakai
+    selama satu batch lengkap. Mengembalikan ``(images, names)`` atau
+    ``(None, alasan)`` bila tidak ada batch yang valid.
+    """
+    import pickle
+    import tarfile
+
+    batch = None
+    try:
+        with tarfile.open(tar_path, "r:gz") as tar:
+            for member in tar:
+                name = Path(member.name).name
+                if name not in CIFAR10_MD5:
+                    continue
+                raw = tar.extractfile(member).read()
+                if hashlib.md5(raw).hexdigest() == CIFAR10_MD5[name]:
+                    batch = pickle.loads(raw, encoding="bytes")
+                    break
+    except (OSError, EOFError, tarfile.TarError):
+        pass   # arsip terpotong: pakai batch yang sempat terbaca utuh
+    if batch is None:
+        return None, f"tidak ada batch CIFAR-10 utuh di {tar_path}"
+    data = np.asarray(batch[b"data"]).reshape(-1, 3, 32, 32).transpose(0, 2, 3, 1)
+    y = np.asarray(batch[b"labels"])
+    rng = np.random.default_rng(seed)
+    images, names = [], []
+    for cname in class_names:
+        idx = np.flatnonzero(y == CIFAR10_CLASSES.index(cname))
+        for i in rng.choice(idx, size=min(per_class, len(idx)), replace=False):
+            images.append(data[i])
+            names.append(cname)
+    return np.stack(images), names

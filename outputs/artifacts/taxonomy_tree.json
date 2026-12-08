@@ -1,4 +1,5 @@
 {
+  "source": "configs/taxonomy.json",
   "root_id": 0,
   "out_of_domain_label": "Non-Hewan",
   "nodes": [

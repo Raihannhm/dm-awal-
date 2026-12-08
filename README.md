@@ -5,29 +5,60 @@ spesies yang salah. Setiap gambar mendapat salah satu dari empat keluaran:
 
 | Keluaran | Arti |
 |---|---|
-| `leaf` | nama spesies (kelas known, lolos threshold leaf) |
+| `leaf` | nama spesies (lolos threshold leaf) |
 | `sub_cluster` | nama kelompok taksonomi, mis. *Karnivora*, *Burung*, *Invertebrata* |
 | `root` | `Hewan` (hewan, tetapi kelompoknya tidak bisa ditentukan) |
 | `out_of_domain` | `Non-Hewan` (terlalu jauh dari semua data latih) |
 
-## Cara kerja singkat
-1. **Leaf**: fitur DINOv2 ViT-S/14 (beku), bank 3 prototipe per kelas, dan threshold per kelas yang dikalibrasi out-of-fold (Seksi 8).
-2. **OOD**: jarak ke centroid root > `tau_root`.
-3. **Rute taksonomi**: fitur CLIP ViT-B/16 (beku). Lima prototipe kelas terdekat memberi suara berbobot kemiripan pada pohon di `configs/taxonomy.json` (Hewan → Vertebrata/Invertebrata → kelompok → sub-kelompok → spesies). Tingkat diperiksa dari yang paling spesifik; tingkat pertama dengan porsi suara ≥ α menjadi keluaran. `k` dan `α` dikalibrasi lewat 12 class-fold (Seksi 8); GT tidak pernah dipakai untuk tuning.
+## Alur
+```
+foto ─► fitur DINOv2 ViT-S/14 (beku) ─► dekat salah satu dari 60 spesies?  ── ya ─► "singa"
+                                         │ tidak
+                                         ▼
+                                       masih mirip hewan? ── tidak ─► "Non-Hewan"
+                                         │ ya
+                                         ▼
+     fitur CLIP ViT-B/16 (beku) ─► k prototipe spesies terdekat voting di pohon taksonomi
+                                    (sub-kelompok → kelompok → vertebrata/invertebrata)
+                                    tingkat pertama dengan suara ≥ alpha ─► "Karnivora"
+                                    tidak ada yang sepakat ─► "Hewan"
+```
+Threshold leaf/root dan parameter rute (`k`, `alpha`) dikalibrasi dari train
+lewat 12 class-fold *pseudo-unknown*; gambar yang dipakai mengukur retention
+tidak ikut membangun prototipe. Data GT hanya dipakai di Seksi 15 untuk evaluasi.
 
-Tidak ada backbone yang di-fine-tune. Pohon clustering lama (agglomerative, Seksi 6–7) tetap dibangun: dipakai untuk kalibrasi threshold leaf/root dan sebagai baseline pembanding.
+## Seksi notebook (`src/sec_*.py`)
+| No | Isi |
+|---|---|
+| 0 | setup, seed, konfigurasi |
+| 1 | scan dataset + metadata, muat taksonomi |
+| 2 | EDA & deteksi duplikat (MD5 + pHash) |
+| 3 | desain validasi: 5-fold grouped, 12 class-fold (fit/probe/unknown) |
+| 4 | validasi cache fitur multi-backbone |
+| 5 | pilih backbone leaf (M1-M3), ablation PCA, pilih backbone rute (M6) |
+| 6 | pohon taksonomi + gambar |
+| 7 | kalibrasi threshold leaf/root + rute taksonomi |
+| 8 | prediksi & `predict_image` |
+| 9 | evaluasi Tabel A-E (proxy) |
+| 10 | visualisasi |
+| 11 | export `results_test.csv`, `config.json` |
+| 12 | ablasi A1-A7 |
+| 13 | diskusi, batasan, audit artefak |
+| 14 | ringkasan + `FINAL_REPORT.md` |
+| 15 | evaluasi ground truth (30 unknown nyata) |
 
 ## Struktur folder
 ```
-src/sec_00..16_*.py   seksi notebook (format percent)
+src/                  seksi notebook (format percent)
 build_notebook.py     rakit src/ -> notebook_hosr.ipynb (+ --execute)
-hosr/                 paket helper: data, splits, features, tree, taxonomy, io
-hosr_utils.py         re-export hosr/ (untuk import lama)
+hosr/                 helper: data, splits, features, openset, taxonomy, io
 extract_features.py   ekstraksi fitur per backbone -> outputs/cache/features/
 configs/taxonomy.json            taksonomi 60 kelas known (dipakai inferensi)
-configs/gt_unknown_taxonomy.json taksonomi 30 kelas unknown (hanya Seksi 16)
-outputs/              artefak, tabel, figur, laporan (FINAL_REPORT.md, DECISIONS.md)
-outputs/baseline/     prediksi pipeline lama (pohon clustering), dibekukan
+configs/gt_unknown_taxonomy.json taksonomi 30 kelas unknown (hanya Seksi 15)
+scripts/check_gt_taxonomy_gbif.py cek taksonomi unknown ke GBIF -> outputs/tables/gt_taxonomy_gbif_check.csv
+outputs/artifacts/    semua yang dibutuhkan predict_image
+outputs/tables, figures/  hasil tiap seksi
+outputs/baseline/     hasil metode lama (pohon clustering) sebagai pembanding
 tests/                pytest
 ```
 
@@ -35,17 +66,14 @@ tests/                pytest
 ```bash
 python -m venv .venv && .venv/bin/pip install -r requirements.txt
 # data: data/train/<kelas>/*.jpg dan data/test/*.jpg (dataset Kaggle)
-# GT (khusus Seksi 16): animals/<kelas>/*.jpg dari "Animal Image Dataset 90 different animals"
+# GT (khusus Seksi 15): animals/<kelas>/*.jpg dari "Animal Image Dataset 90 different animals"
+# OOD nyata (Tabel D): outputs/cache/cifar/cifar-10-python.tar.gz (CIFAR-10 versi python;
+#   batch dicek MD5 resmi; bila tidak ada, Tabel D hanya memakai probe sintetis)
 python extract_features.py            # hanya bila cache fitur belum ada
 MPLBACKEND=Agg python build_notebook.py --execute   # -> notebook_hosr_executed.ipynb
 python -m pytest -q tests
 ```
-`data/` dan `animals/` tidak di-commit (lihat `.gitignore`). Path gambar
-disusun ulang dari `image_id`, jadi cache di `outputs/cache/` tetap valid di
-mesin mana pun.
-
-## Berkas keluaran utama
-- `outputs/results_test.csv`: prediksi test (prediction, level, path taksonomi, route_share)
-- `outputs/FINAL_REPORT.md`: ringkasan metrik + evaluasi GT
-- `outputs/tables/table_GT_old_vs_new.csv`: pipeline lama vs baru pada unknown GT
-- `outputs/artifacts/`: semua yang dibutuhkan `predict_image` (threshold, bank prototipe, taxonomy_tree.json, route_prototypes.npy)
+`data/` dan `animals/` tidak di-commit. Path gambar disusun ulang dari
+`image_id`, jadi cache di `outputs/cache/` valid di mesin mana pun.
+Keputusan desain & riwayatnya: `outputs/DECISIONS.md`; masalah terbuka:
+`outputs/ISSUES.md`.

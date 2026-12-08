@@ -1,12 +1,20 @@
 # %% [markdown]
 # # Hierarchical Open-Set Recognition pada Gambar Hewan
 #
-# **Agglomerative Clustering tingkat kelas + Adaptive Threshold + Scope Widening**
+# **Threshold leaf adaptif + rute pohon taksonomi (scope widening)**
 #
-# Notebook ini dibangun otomatis dari berkas `src/sec_*.py`. Tujuannya: ketika
-# sebuah gambar tidak dikenali sebagai spesies known, sistem tidak memaksakan
-# label spesies yang salah, melainkan menaikkan gambar itu ke kategori induk
-# yang bermakna (sub-cluster -> root), atau menandainya di luar domain.
+# Notebook ini dibangun otomatis dari berkas `src/sec_*.py`
+# (`python build_notebook.py`). Tujuannya: ketika sebuah gambar tidak dikenali
+# sebagai salah satu dari 60 spesies known, sistem tidak memaksakan label
+# spesies yang salah, melainkan menaikkannya ke kelompok taksonomi yang benar
+# (mis. Karnivora, Burung), ke "Hewan", atau menandainya "Non-Hewan".
+#
+# | Keluaran | Arti |
+# |---|---|
+# | `leaf` | nama spesies (lolos threshold leaf) |
+# | `sub_cluster` | nama kelompok taksonomi hasil voting tetangga terdekat |
+# | `root` | "Hewan" (tetangga terdekat tidak sepakat) |
+# | `out_of_domain` | "Non-Hewan" (terlalu jauh dari semua data latih) |
 #
 # ## Seksi 0 - Setup, Konfigurasi, dan Reproducibility
 #
@@ -58,9 +66,6 @@ CFG = {
         "resnet50", "efficientnet_b0", "clip_vitb16",
         "dinov2_vits14", "dinov2_vitb14", "bioclip", "bioclip2",
     ],
-    "PCA_DIMS": [None, 64, 128, 256],
-    "PCA_WHITEN": [False, True],
-    "LINKAGES": ["average", "complete", "ward"],
 }
 
 for key in ["CACHE_DIR", "ARTIFACT_DIR", "TABLE_DIR", "FIG_DIR", "CONFIG_DIR"]:
@@ -134,14 +139,12 @@ CFG["TORCH_CUDA"] = gpu
 print(f"Perangkat ekstraksi fitur: {CFG['DEVICE'].upper()} ({dev_name})")
 print(f"Paket opsional: {_optional}")
 
-save_json(CFG, ROOT / "outputs" / "cache" / "cfg_awal.json")
-
 # %% [markdown]
 # ### Temuan Seksi 0
 #
-# Konfigurasi tersimpan di `outputs/cache/cfg_awal.json`. Lingkungan ini
-# memakai Python yang sama untuk seluruh pipeline, seed tetap 42, dan GPU
-# terdeteksi otomatis (fallback ke CPU bila tidak ada).
+# Seluruh pipeline memakai seed tetap 42, dan GPU terdeteksi otomatis
+# (fallback ke CPU). Konfigurasi final ditulis ke `outputs/config.json` di
+# Seksi 11.
 
 # %%
 from IPython.display import Markdown, display

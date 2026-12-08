@@ -1,71 +1,77 @@
 ablation,setting,metric,value
-A1_backbone,dinov2_vits14,skor_komposit,0.7584483794680376
-A1_backbone,dinov2_vits14,M5_HA,0.75958753214849
-A1_backbone,clip_vitb16,skor_komposit,0.7119352180479348
-A1_backbone,clip_vitb16,M5_HA,0.7994629609416627
-A1_backbone,bioclip2,skor_komposit,0.48984661784490036
-A1_backbone,bioclip2,M5_HA,0.7643865352342711
-A1_backbone,resnet50,skor_komposit,0.33174257908122007
-A1_backbone,resnet50,M5_HA,0.7396271109507443
-A1_backbone,bioclip,skor_komposit,0.26417664423727194
-A1_backbone,bioclip,M5_HA,0.7578059099498953
-A1_backbone,efficientnet_b0,skor_komposit,0.2522769772786827
-A1_backbone,efficientnet_b0,M5_HA,0.7496383736328305
-A2_PCA,"dim=tanpa,whiten=False",skor_ablation,0.6666666666666666
-A2_PCA,"dim=64,whiten=False",skor_ablation,0.4070169022178371
-A2_PCA,"dim=64,whiten=True",skor_ablation,0.40439821142693844
-A2_PCA,"dim=128,whiten=False",skor_ablation,0.40126809308930445
-A2_PCA,"dim=128,whiten=True",skor_ablation,0.3911453696751994
-A2_PCA,"dim=256,whiten=True",skor_ablation,0.35832389326642905
-A2_PCA,"dim=256,whiten=False",skor_ablation,0.3248071617497634
-A3_linkage,average,skor_linkage,0.6202420767638159
-A3_linkage,complete,skor_linkage,0.5243057637768036
-A3_linkage,hybrid,skor_linkage,0.3851483674003812
-A3_linkage,ward,skor_linkage,0.21594468333598768
-A4_threshold,formula A,retention,0.8836869782135662
-A4_threshold,formula A,mislabeling,0.05761267675743714
-A4_threshold,formula A,HA,0.8299320737520853
-A4_threshold,formula B,retention,0.7855657718431209
-A4_threshold,formula B,mislabeling,0.033348162911247446
-A4_threshold,formula B,HA,0.8417352984348933
-A4_threshold,formula C,retention,0.8493733071239017
-A4_threshold,formula C,mislabeling,0.04632748680760804
-A4_threshold,formula C,HA,0.8367421974738439
-A5_margin,tanpa margin,retention,0.907858477035265
-A5_margin,tanpa margin,mislabeling,0.05528552635808177
-A5_margin,margin=0.05,retention,0.9024540032394021
-A5_margin,margin=0.05,mislabeling,0.05240888636489139
-A5_margin,margin=0.1,retention,0.8886184543970351
-A5_margin,margin=0.1,mislabeling,0.046762665773094216
-A5_margin,margin=0.2,retention,0.8116917162381165
-A5_margin,margin=0.2,mislabeling,0.03174081796180851
-A6_centering,tanpa centering,closed_set_accuracy,0.9626596550908957
-A6_centering,class-balanced train centering,closed_set_accuracy,0.9642003398396728
-A7_penentu_kelompok,rute taksonomi,tepat,0.6770724577155982
-A7_penentu_kelompok,pohon clustering lama,tepat,0.2758404677385676
-A7_penentu_kelompok,rute taksonomi,salah_cabang,0.04823553977865943
-A7_penentu_kelompok,pohon clustering lama,salah_cabang,0.5903111296721654
-A7_penentu_kelompok,rute taksonomi,terlalu_umum,0.1997285445813322
-A7_penentu_kelompok,pohon clustering lama,terlalu_umum,0.06139068699102109
-A7_penentu_kelompok,rute taksonomi,mislabel,0.05512633117561078
-A7_penentu_kelompok,pohon clustering lama,mislabel,0.05512633117561078
-A7_penentu_kelompok,rute taksonomi,ood,0.01983712674879933
-A7_penentu_kelompok,pohon clustering lama,ood,0.017331384422635206
-A8_backbone_rute,clip_vitb16,M6_rute_tepat,0.8775981524249422
-A8_backbone_rute,clip_vitb16,M6_rute_salah,0.07505773672055427
-A8_backbone_rute,clip_vitb16,M6_rute_root,0.04734411085450346
-A8_backbone_rute,dinov2_vits14,M6_rute_tepat,0.8329484218629715
-A8_backbone_rute,dinov2_vits14,M6_rute_salah,0.11277906081601231
-A8_backbone_rute,dinov2_vits14,M6_rute_root,0.054272517321016164
-A8_backbone_rute,bioclip2,M6_rute_tepat,0.7994611239414935
-A8_backbone_rute,bioclip2,M6_rute_salah,0.12971516551193227
-A8_backbone_rute,bioclip2,M6_rute_root,0.07082371054657428
-A8_backbone_rute,bioclip,M6_rute_tepat,0.7555812163202463
-A8_backbone_rute,bioclip,M6_rute_salah,0.1766743648960739
-A8_backbone_rute,bioclip,M6_rute_root,0.06774441878367975
-A8_backbone_rute,resnet50,M6_rute_tepat,0.7517321016166282
-A8_backbone_rute,resnet50,M6_rute_salah,0.1859122401847575
-A8_backbone_rute,resnet50,M6_rute_root,0.06235565819861432
-A8_backbone_rute,efficientnet_b0,M6_rute_tepat,0.7509622786759046
-A8_backbone_rute,efficientnet_b0,M6_rute_salah,0.17128560431100848
-A8_backbone_rute,efficientnet_b0,M6_rute_root,0.07775211701308699
+A1_backbone,dinov2_vits14,M1_macroF1,0.9619581038037358
+A1_backbone,dinov2_vits14,M2_auroc,0.9454376747675416
+A1_backbone,dinov2_vits14,M3_separation,3.280039611258385
+A1_backbone,dinov2_vits14,skor_komposit,0.9609506673235387
+A1_backbone,bioclip2,M1_macroF1,0.971438621276372
+A1_backbone,bioclip2,M2_auroc,0.9285333882032522
+A1_backbone,bioclip2,M3_separation,2.650098398647839
+A1_backbone,bioclip2,skor_komposit,0.7181609043812092
+A1_backbone,clip_vitb16,M1_macroF1,0.9548338346153529
+A1_backbone,clip_vitb16,M2_auroc,0.9084700632602137
+A1_backbone,clip_vitb16,M3_separation,2.7677239017847444
+A1_backbone,clip_vitb16,skor_komposit,0.6050071130742204
+A1_backbone,resnet50,M1_macroF1,0.901083499314284
+A1_backbone,resnet50,M2_auroc,0.9310325240356038
+A1_backbone,resnet50,M3_separation,2.723399583954739
+A1_backbone,resnet50,skor_komposit,0.4634020982572961
+A1_backbone,efficientnet_b0,M1_macroF1,0.8905109261205549
+A1_backbone,efficientnet_b0,M2_auroc,0.9227463496334787
+A1_backbone,efficientnet_b0,M3_separation,2.284590839857686
+A1_backbone,efficientnet_b0,skor_komposit,0.23816312983824361
+A1_backbone,bioclip,M1_macroF1,0.9305689883293397
+A1_backbone,bioclip,M2_auroc,0.8659613810651972
+A1_backbone,bioclip,M3_separation,2.3855198499656396
+A1_backbone,bioclip,skor_komposit,0.19879209648246432
+A2_PCA,"dim=tanpa,whiten=False",M1_macroF1,0.9619581038037358
+A2_PCA,"dim=tanpa,whiten=False",M2_auroc,0.9454376747675416
+A2_PCA,"dim=64,whiten=False",M1_macroF1,0.9459615327043446
+A2_PCA,"dim=64,whiten=False",M2_auroc,0.9399923464706476
+A2_PCA,"dim=64,whiten=True",M1_macroF1,0.9415892503539496
+A2_PCA,"dim=64,whiten=True",M2_auroc,0.9358810992005527
+A2_PCA,"dim=128,whiten=False",M1_macroF1,0.9572444804038088
+A2_PCA,"dim=128,whiten=False",M2_auroc,0.9452804138588404
+A2_PCA,"dim=128,whiten=True",M1_macroF1,0.9590998080834128
+A2_PCA,"dim=128,whiten=True",M2_auroc,0.945529917964932
+A2_PCA,"dim=256,whiten=False",M1_macroF1,0.9627152213565191
+A2_PCA,"dim=256,whiten=False",M2_auroc,0.946909105162757
+A2_PCA,"dim=256,whiten=True",M1_macroF1,0.9702642231815337
+A2_PCA,"dim=256,whiten=True",M2_auroc,0.9466622462196984
+A3_formula,formula A,retention,0.855572523882333
+A3_formula,formula A,mislabel,0.07517328508745233
+A3_formula,formula B,retention,0.8547812435627394
+A3_formula,formula B,mislabel,0.08274864446049422
+A3_formula,formula C,retention,0.8529713446306846
+A3_formula,formula C,mislabel,0.07389472432302895
+A4_margin,margin=0,retention,0.8529713446306846
+A4_margin,margin=0,mislabel,0.07389472432302895
+A4_margin,margin=0.05,retention,0.8586154392355153
+A4_margin,margin=0.05,mislabel,0.07752873089373377
+A4_margin,margin=0.1,retention,0.8502900734569899
+A4_margin,margin=0.1,mislabel,0.08390600497786242
+A5_centering,tanpa centering,closed_set_accuracy,0.9626596550908957
+A5_centering,centering class-balanced,closed_set_accuracy,0.9642003398396728
+A6_backbone_rute,clip_vitb16,M6_rute_tepat,0.8775981524249422
+A6_backbone_rute,clip_vitb16,M6_rute_salah,0.07505773672055427
+A6_backbone_rute,clip_vitb16,M6_rute_root,0.04734411085450346
+A6_backbone_rute,dinov2_vits14,M6_rute_tepat,0.8329484218629715
+A6_backbone_rute,dinov2_vits14,M6_rute_salah,0.11277906081601231
+A6_backbone_rute,dinov2_vits14,M6_rute_root,0.054272517321016164
+A6_backbone_rute,bioclip2,M6_rute_tepat,0.7994611239414935
+A6_backbone_rute,bioclip2,M6_rute_salah,0.12971516551193227
+A6_backbone_rute,bioclip2,M6_rute_root,0.07082371054657428
+A6_backbone_rute,bioclip,M6_rute_tepat,0.7555812163202463
+A6_backbone_rute,bioclip,M6_rute_salah,0.1766743648960739
+A6_backbone_rute,bioclip,M6_rute_root,0.06774441878367975
+A6_backbone_rute,resnet50,M6_rute_tepat,0.7517321016166282
+A6_backbone_rute,resnet50,M6_rute_salah,0.1859122401847575
+A6_backbone_rute,resnet50,M6_rute_root,0.06235565819861432
+A6_backbone_rute,efficientnet_b0,M6_rute_tepat,0.7509622786759046
+A6_backbone_rute,efficientnet_b0,M6_rute_salah,0.17128560431100848
+A6_backbone_rute,efficientnet_b0,M6_rute_root,0.07775211701308699
+A7_target_retention,target 0.8,retention,0.8036368967463274
+A7_target_retention,target 0.8,mislabel,0.059694210330065396
+A7_target_retention,target 0.85,retention,0.8529713446306846
+A7_target_retention,target 0.85,mislabel,0.07389472432302895
+A7_target_retention,target 0.9,retention,0.9034403561202886
+A7_target_retention,target 0.9,mislabel,0.1102290201301425

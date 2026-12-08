@@ -72,3 +72,21 @@ def make_class_folds_repeated(train_df, taxonomy, n_folds: int = 12,
                 covered.add(c)
                 break
     return out
+
+
+def class_fold_indices(fold, labels, grouped_splits):
+    """Indeks satu class-fold untuk kalibrasi & evaluasi pseudo-unknown.
+
+    - ``fit``   : gambar kelas known untuk membangun prototipe/threshold.
+    - ``probe`` : gambar kelas known yang DITAHAN dari ``fit`` (validasi
+      grouped fold ke-``fold % n``), dipakai mengukur retention secara jujur.
+    - ``unk``   : seluruh gambar kelas yang ditahan (pseudo-unknown).
+    """
+    labels = np.asarray(labels)
+    known = list(fold["known_classes"])
+    is_known = np.isin(labels, known)
+    val = np.asarray(grouped_splits[fold["fold"] % len(grouped_splits)]["val_idx"])
+    probe = val[is_known[val]]
+    fit = np.setdiff1d(np.flatnonzero(is_known), probe)
+    unk = np.flatnonzero(np.isin(labels, fold["unknown_classes"]))
+    return known, fit, probe, unk

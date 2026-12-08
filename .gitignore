@@ -15,4 +15,5 @@ notebook_hosr.ipynb
 outputs/cache/mpl/
 outputs/cache/cifar/
 outputs/cache/ood_synthetic/
+outputs/cache/ood_probe/
 outputs/cache/features/_bench/

@@ -1,31 +1,31 @@
 true_class,n,label_benar,pct_tepat,pct_salah_cabang,pct_root,pct_mislabel,pct_ood,prediksi_terbanyak
-bat,29,Mamalia / Vertebrata,0.06896551724137931,0.10344827586206896,0.8275862068965517,0.0,0.0,Hewan
-possum,30,Marsupial / Mamalia / Vertebrata,0.26666666666666666,0.7333333333333333,0.0,0.0,0.0,Rodentia_Insektivora
-starfish,45,Invertebrata Laut / Invertebrata,0.26666666666666666,0.0,0.7333333333333333,0.0,0.0,Hewan
-butterfly,41,Serangga / Invertebrata,0.4146341463414634,0.0,0.2926829268292683,0.2926829268292683,0.0,Serangga
-caterpillar,31,Serangga / Invertebrata,0.5161290322580645,0.03225806451612903,0.45161290322580644,0.0,0.0,Serangga
-cow,45,Ungulata / Mamalia / Vertebrata,0.5555555555555556,0.0,0.0,0.4444444444444444,0.0,Ungulata
-elephant,37,Mamalia / Vertebrata,0.7027027027027027,0.2972972972972973,0.0,0.0,0.0,Mamalia
-boar,38,Ungulata / Mamalia / Vertebrata,0.7368421052631579,0.0,0.0,0.2631578947368421,0.0,Mamalia
+starfish,45,Invertebrata Laut / Invertebrata,0.0,0.022222222222222223,0.9333333333333333,0.0,0.044444444444444446,Hewan
+bat,29,Mamalia / Vertebrata,0.10344827586206896,0.06896551724137931,0.8275862068965517,0.0,0.0,Hewan
+butterfly,41,Serangga / Invertebrata,0.24390243902439024,0.0,0.3902439024390244,0.3170731707317073,0.04878048780487805,Hewan
+cow,45,Ungulata / Mamalia / Vertebrata,0.26666666666666666,0.0,0.0,0.7333333333333333,0.0,ox
+possum,30,Marsupial / Mamalia / Vertebrata,0.3,0.7,0.0,0.0,0.0,Rodentia_Insektivora
+caterpillar,31,Serangga / Invertebrata,0.3870967741935484,0.03225806451612903,0.5806451612903226,0.0,0.0,Hewan
+boar,38,Ungulata / Mamalia / Vertebrata,0.5263157894736842,0.0,0.0,0.47368421052631576,0.0,Mamalia
+elephant,37,Mamalia / Vertebrata,0.7297297297297297,0.2702702702702703,0.0,0.0,0.0,Mamalia
+ladybugs,58,Serangga / Invertebrata,0.7586206896551724,0.0,0.0,0.017241379310344827,0.22413793103448276,Serangga
+fox,51,Karnivora / Mamalia / Vertebrata,0.7647058823529411,0.0,0.0,0.23529411764705882,0.0,Mamalia
 duck,43,Burung_Air / Burung / Vertebrata,0.7674418604651163,0.0,0.0,0.23255813953488372,0.0,Burung
-crab,49,Krustasea / Invertebrata Laut / Invertebrata,0.7959183673469388,0.0,0.20408163265306123,0.0,0.0,Invertebrata Laut
-swan,49,Burung_Air / Burung / Vertebrata,0.8367346938775511,0.0,0.0,0.16326530612244897,0.0,Burung_Air
-hummingbird,57,Burung_Lain / Burung / Vertebrata,0.8421052631578947,0.0,0.15789473684210525,0.0,0.0,Burung
-raccoon,42,Karnivora / Mamalia / Vertebrata,0.8809523809523809,0.11904761904761904,0.0,0.0,0.0,Mamalia
-bee,34,Serangga / Invertebrata,0.9411764705882353,0.0,0.0,0.058823529411764705,0.0,Serangga
-deer,54,Ungulata / Mamalia / Vertebrata,0.9444444444444444,0.0,0.0,0.05555555555555555,0.0,Mamalia
-beetle,38,Serangga / Invertebrata,0.9473684210526315,0.0,0.05263157894736842,0.0,0.0,Serangga
-seal,50,Karnivora / Mamalia_Laut / Mamalia / Vertebrata,0.96,0.0,0.04,0.0,0.0,Mamalia
-squirrel,59,Rodentia_Insektivora / Mamalia / Vertebrata,0.9661016949152542,0.01694915254237288,0.01694915254237288,0.0,0.0,Rodentia_Insektivora
-hare,37,Mamalia / Vertebrata,0.972972972972973,0.02702702702702703,0.0,0.0,0.0,Mamalia
-penguin,41,Burung_Air / Burung / Vertebrata,0.975609756097561,0.024390243902439025,0.0,0.0,0.0,Vertebrata
-turkey,49,Burung_Lain / Burung / Vertebrata,0.9795918367346939,0.02040816326530612,0.0,0.0,0.0,Burung
-hyena,50,Karnivora / Mamalia / Vertebrata,0.98,0.02,0.0,0.0,0.0,Mamalia
-ladybugs,58,Serangga / Invertebrata,0.9827586206896551,0.0,0.017241379310344827,0.0,0.0,Serangga
-badger,49,Karnivora / Mamalia / Vertebrata,1.0,0.0,0.0,0.0,0.0,Mamalia
-fox,51,Karnivora / Mamalia / Vertebrata,1.0,0.0,0.0,0.0,0.0,Mamalia
+bee,34,Serangga / Invertebrata,0.7941176470588235,0.0,0.0,0.058823529411764705,0.14705882352941177,Serangga
+deer,54,Ungulata / Mamalia / Vertebrata,0.8148148148148148,0.0,0.0,0.18518518518518517,0.0,Mamalia
+swan,49,Burung_Air / Burung / Vertebrata,0.8367346938775511,0.0,0.0,0.12244897959183673,0.04081632653061224,Burung
+crab,49,Krustasea / Invertebrata Laut / Invertebrata,0.9183673469387755,0.0,0.08163265306122448,0.0,0.0,Invertebrata Laut
+beetle,38,Serangga / Invertebrata,0.9210526315789473,0.0,0.02631578947368421,0.0,0.05263157894736842,Serangga
+raccoon,42,Karnivora / Mamalia / Vertebrata,0.9285714285714286,0.07142857142857142,0.0,0.0,0.0,Mamalia
+hummingbird,57,Burung_Lain / Burung / Vertebrata,0.9298245614035088,0.0,0.05263157894736842,0.0,0.017543859649122806,Burung
+seal,50,Karnivora / Mamalia_Laut / Mamalia / Vertebrata,0.94,0.0,0.04,0.02,0.0,Mamalia
+reindeer,40,Ungulata / Mamalia / Vertebrata,0.975,0.0,0.0,0.025,0.0,Ungulata
+turkey,49,Burung_Lain / Burung / Vertebrata,0.9795918367346939,0.0,0.0,0.0,0.02040816326530612,Burung
 donkey,43,Ungulata / Mamalia / Vertebrata,1.0,0.0,0.0,0.0,0.0,Ungulata
 bear,42,Karnivora / Mamalia / Vertebrata,1.0,0.0,0.0,0.0,0.0,Mamalia
+badger,49,Karnivora / Mamalia / Vertebrata,1.0,0.0,0.0,0.0,0.0,Mamalia
+hare,37,Mamalia / Vertebrata,1.0,0.0,0.0,0.0,0.0,Mamalia
+penguin,41,Burung_Air / Burung / Vertebrata,1.0,0.0,0.0,0.0,0.0,Vertebrata
 horse,55,Ungulata / Mamalia / Vertebrata,1.0,0.0,0.0,0.0,0.0,Mamalia
-reindeer,40,Ungulata / Mamalia / Vertebrata,1.0,0.0,0.0,0.0,0.0,Ungulata
+hyena,50,Karnivora / Mamalia / Vertebrata,1.0,0.0,0.0,0.0,0.0,Mamalia
+squirrel,59,Rodentia_Insektivora / Mamalia / Vertebrata,1.0,0.0,0.0,0.0,0.0,Rodentia_Insektivora
 sparrow,35,Burung_Lain / Burung / Vertebrata,1.0,0.0,0.0,0.0,0.0,Burung

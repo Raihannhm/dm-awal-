@@ -1,5 +1,5 @@
 # %% [markdown]
-# ## Seksi 16 - Evaluasi Ground Truth (HANYA di sini `animals/` dibaca)
+# ## Seksi 15 - Evaluasi Ground Truth (HANYA di sini `animals/` dibaca)
 #
 # Ini **satu-satunya** seksi yang membaca folder `animals/` yang berisi ground
 # truth 90 kelas (60 known + 30 unknown). Pemetaan gambar uji ke kelas GT
@@ -85,13 +85,21 @@ table_gt_known.to_csv(Path(CFG["TABLE_DIR"]) / "table_GT_known.csv", index=False
 print(f"Known: n={len(known_eval)}, leaf accuracy={known_leaf_acc:.4f}, "
       f"leaf retention={known_leaf_ret:.4f}, "
       f"akurasi di antara yang tetap di leaf={known_leaf_cond_acc:.4f}")
+# Gambar test yang near-duplicate (pHash) dengan train bisa membuat akurasi
+# terlihat lebih tinggi; laporkan juga angka tanpa gambar-gambar itu.
+_near_dup_ids = set(test_df.image_id.iloc[load_json(
+    Path(CFG["CACHE_DIR"]) / "dup_info.json")["cross_dup_test_idx"]])
+_nodup = known_eval[~known_eval.image_id.isin(_near_dup_ids)]
+known_leaf_acc_nodup = float(_nodup.leaf_correct.mean())
+print(f"Tanpa {len(known_eval) - len(_nodup)} near-duplicate train: "
+      f"leaf accuracy={known_leaf_acc_nodup:.4f}")
 print("Kelas known terburuk (leaf accuracy):")
 display(_kk.head(8).round(4))
 
 # %% [markdown]
 # ### 3. Unknown (30 kelas): mendarat di level mana, dan apakah labelnya benar?
 # Taksonomi 30 kelas unknown ada di `configs/gt_unknown_taxonomy.json` (hanya
-# dibaca seksi ini). Penilaian memakai aturan yang sama dengan Seksi 10:
+# dibaca seksi ini). Penilaian memakai aturan yang sama dengan Seksi 9:
 # `tepat` = label kelompok yang diberikan memang nenek moyang kelas itu.
 
 # %%
@@ -207,6 +215,8 @@ plt.show()
 
 # %% [markdown]
 # ### 7. Apa yang gagal
+# Semua gambar test adalah hewan, jadi setiap penolakan Non-Hewan adalah
+# kesalahan. Ambang di bawah adalah patokan diskusi, bukan target tuning.
 
 # %%
 _fail = []
@@ -215,9 +225,9 @@ _mis_rate = float((unk_eval.level == "leaf").mean())
 _salah_rate = float((unk_eval.hasil == "salah_cabang").mean())
 if _salah_rate > 0.10:
     _fail.append(f"Salah cabang unknown {_salah_rate:.1%} (>10%): label kelompok keliru.")
-if _ood_rate < 0.05:
-    _fail.append(f"Penolakan OOD pada unknown nyata sangat rendah "
-                 f"({_ood_rate:.1%}); hampir semua unknown dipetakan ke node hewan.")
+if _ood_rate > 0.01:
+    _fail.append(f"{_ood_rate:.1%} unknown (semuanya hewan) salah ditolak sebagai Non-Hewan: "
+                 f"threshold root terlalu ketat untuk hewan yang jauh dari 60 kelas known.")
 if _mis_rate > 0.10:
     _fail.append(f"Mislabel unknown {_mis_rate:.1%} (>10%): sebagian unknown "
                  f"dipaksa menjadi spesies known.")
@@ -228,7 +238,7 @@ for _x in (_fail or ["Tidak ada kegagalan kritis pada ambang yang dipakai."]):
     print(" -", _x)
 
 # %% [markdown]
-# ### Temuan Seksi 16
+# ### Temuan Seksi 15
 #
 # Evaluasi ground truth memakai pemetaan MD5 (bukan nama berkas), sehingga
 # bebas dari kebocoran train. Angka known adalah akurasi sebenarnya pada test
@@ -249,20 +259,26 @@ display(Markdown(_gt_summary))
 
 # Tambahkan bagian GT ke laporan akhir (tanpa tuning ulang).
 with open(Path(CFG["OUT_DIR"]) / "FINAL_REPORT.md", "a", encoding="utf-8") as _f:
-    _f.write("\n\n## Evaluasi Ground Truth (Seksi 16)\n\n")
+    _f.write("\n\n## Evaluasi Ground Truth (Seksi 15)\n\n")
     _f.write(f"- Gambar test terpetakan via MD5: {_mapped}/{len(test_df)}.\n")
     _f.write(f"- Known leaf accuracy: {known_leaf_acc:.4f}; leaf retention: "
              f"{known_leaf_ret:.4f}; akurasi kondisional di leaf: "
-             f"{known_leaf_cond_acc:.4f}.\n")
-    _f.write(f"  Selisih dengan closed-set ({np.mean(accs):.4f}) berasal dari "
-             f"~{(1 - known_leaf_ret):.1%} known yang sengaja dinaikkan ke "
-             f"kelompok taksonomi (scope widening), bukan salah klasifikasi.\n")
+             f"{known_leaf_cond_acc:.4f}; tanpa near-duplicate train: "
+             f"{known_leaf_acc_nodup:.4f}.\n")
+    _f.write(f"  Selisih dengan closed-set ({np.mean(accs):.4f}) terutama berasal dari "
+             f"~{(1 - known_leaf_ret):.1%} known yang tidak lolos threshold dan dinaikkan "
+             f"ke kelompok taksonomi: biaya yang dibayar untuk menekan mislabel unknown.\n")
+    _f.write(f"- Proxy vs GT: retention known proxy {sample_retention:.4f} vs GT "
+             f"{known_leaf_acc:.4f}; mislabel proxy {B.mislabeling.mean():.4f} vs GT "
+             f"{_mis_rate:.4f}.\n")
     for _r in table_gt_old_vs_new.itertuples():
         _f.write(f"- Unknown, {_r.pipeline}: tepat {_r.tepat:.4f}, salah cabang "
                  f"{_r.salah_cabang:.4f}, root {_r.terlalu_umum:.4f}, mislabel "
                  f"{_r.mislabel:.4f}, OOD {_r.ood:.4f}.\n")
     _f.write(f"- Unknown: mislabel (leaf) {_mis_rate:.4f}, root "
              f"{(unk_eval.level=='root').mean():.4f}, OOD {_ood_rate:.4f}.\n")
+    _f.write(f"- Aturan Non-Hewan: hewan unknown nyata salah ditolak {_ood_rate:.4f}; "
+             f"foto kendaraan CIFAR-10 ditolak {ood_rejection_real:.4f} (Tabel D).\n")
     _f.write(f"- HA sebenarnya {ha_actual:.4f} vs proxy {ha_proxy:.4f} "
              f"(selisih {ha_actual - ha_proxy:+.4f}).\n")
     _f.write("- Apa yang gagal: " +

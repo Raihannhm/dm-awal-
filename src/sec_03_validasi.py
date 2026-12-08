@@ -13,6 +13,11 @@
 #    disjoint 6-fold. Tiap fold dijamin punya subgroup yang masih berkerabat di
 #    known dan subgroup yang seluruhnya ditahan.
 #
+#    Di dalam tiap class-fold, gambar kelas known dibagi lagi menjadi `fit`
+#    (membangun prototipe & threshold) dan `probe` (validasi grouped fold,
+#    hanya untuk mengukur retention). Dengan begitu retention diukur pada
+#    gambar yang tidak ikut membangun prototipe (`hosr.splits.class_fold_indices`).
+#
 # Semua indeks disimpan di `outputs/cache/splits.json`. Label test tidak pernah
 # dipakai untuk menentukan apa pun.
 

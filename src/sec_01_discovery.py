@@ -6,9 +6,9 @@
 # berkas, kecerahan, ketajaman, MD5, dan pHash 64-bit. Hasilnya disimpan ke
 # `outputs/cache/meta.pkl` agar seksi berikutnya tidak membaca ulang gambar.
 #
-# Taksonomi (kolom `coarse_group`, `class`, `vertebrate_status`) juga disiapkan
-# di sini. Taksonomi dipakai untuk memberi nama sub-cluster dan mengevaluasi
-# kewajaran hierarki; ia tidak pernah memakai label test.
+# Taksonomi 60 kelas known juga dimuat di sini dari `configs/taxonomy.json`
+# (satu-satunya sumber). Taksonomi menentukan nama kelompok yang bisa keluar
+# untuk gambar unknown; ia tidak pernah memakai label test.
 
 # %%
 DATA_DIR = find_dataset(ROOT)
@@ -51,6 +51,14 @@ assert taxonomy_df.notna().all().all()
 tax_path = Path(CFG["TABLE_DIR"]) / "taxonomy.csv"
 taxonomy_df.to_csv(tax_path, index=False)
 print(f"Taksonomi disimpan: {tax_path} ({len(taxonomy_df)} kelas)")
+
+# Objek pohon taksonomi (dipakai rute, evaluasi, dan inferensi).
+from hosr.taxonomy import Taxonomy  # noqa: E402
+
+TAXO = Taxonomy.from_config(TAX_CFG)
+CLASSES = list(classes)
+labels = train_df.class_name.values
+COARSE = dict(zip(taxonomy_df.class_name, taxonomy_df.coarse_group))
 print(taxonomy_df.subgroup.value_counts().to_string())
 taxonomy_df.head(8)
 

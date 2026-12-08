@@ -1,5 +1,5 @@
 # %% [markdown]
-# ## Seksi 11 - Visualisasi Lengkap
+# ## Seksi 10 - Visualisasi
 #
 # Visualisasi di seksi ini menjawab pertanyaan inti: **gambar yang tidak dikenal
 # masuk ke mana?** Distribusi jarak dan threshold menunjukkan mengapa sebuah
@@ -25,7 +25,7 @@ def _path_names(path_ids):
 
 
 # %% [markdown]
-# ### 11.1 Dua keputusan: lolos leaf? lalu seberapa yakin rutenya?
+# ### 10.1 Dua keputusan: lolos leaf? lalu seberapa yakin rutenya?
 #
 # Panel kiri: rasio `jarak leaf / threshold leaf`; di bawah 1 berarti tetap
 # menjadi spesies. Known seharusnya menumpuk di kiri, pseudo-unknown di kanan.
@@ -34,13 +34,10 @@ def _path_names(path_ids):
 # kompak berasal dari kelompok yang sama.
 
 # %%
-ratio_known, ratio_unk, share_known, share_unk = [], [], [], []
-for fe in fold_eval:
-    for pack, shares, rk, sk in [(fe["pack_k"], fe["share_k"], ratio_known, share_known),
-                                 (fe["pack_u"], fe["share_u"], ratio_unk, share_unk)]:
-        P0 = pack["P"][:, 0]
-        rk.extend(pack["Dp"][:, 0] / np.maximum(fe["tau"][P0], 1e-9))
-        sk.extend(shares[~np.isnan(shares)])
+ratio_known = known_df.d1 / known_df.tau_leaf
+ratio_unk = pu_df.d1 / pu_df.tau_leaf
+share_known = known_df.route_share.dropna()
+share_unk = pu_df.route_share.dropna()
 
 fig, axes = plt.subplots(1, 2, figsize=(14, 4.5))
 bins = np.linspace(0, 2.0, 40)
@@ -53,7 +50,8 @@ bins = np.linspace(0, 1.0, 26)
 axes[1].hist(share_known, bins=bins, alpha=0.6, label="Known yang naik", color="#2a9d8f")
 axes[1].hist(share_unk, bins=bins, alpha=0.6, label="Pseudo-unknown", color="#e76f51")
 axes[1].axvline(ROUTE_ALPHA, color="black", ls="--", lw=1.5, label=f"alpha = {ROUTE_ALPHA:g}")
-axes[1].set_title("Rute taksonomi: porsi suara pemenang")
+axes[1].set_title(f"Rute: porsi suara pada label yang keluar\n(pseudo-unknown tanpa "
+                  f"kesepakatan -> Hewan: {pu_df.level.eq('root').mean():.1%}, tidak digambar)")
 for ax in axes:
     ax.set_ylabel("Jumlah sampel"); ax.legend(); ax.grid(alpha=0.25)
 fig.suptitle("Known vs Pseudo-Unknown pada Dua Tahap Keputusan", fontsize=13)
@@ -61,12 +59,12 @@ fig.tight_layout(); fig.savefig(FIG / "distance_distributions.png", bbox_inches=
 plt.show()
 
 # %% [markdown]
-# ### 11.2 Distribusi level: known val, pseudo-unknown, dan test
+# ### 10.2 Distribusi level: known val, pseudo-unknown, dan test
 
 # %%
 _lv_order = ["leaf", "sub_cluster", "root", "out_of_domain"]
-known_lv = pd.Series(np.concatenate([fe["lv_k"] for fe in fold_eval])).value_counts(normalize=True)
-unk_lv = pd.Series(np.concatenate([fe["lv_u"] for fe in fold_eval])).value_counts(normalize=True)
+known_lv = known_df.level.value_counts(normalize=True)
+unk_lv = pu_df.level.value_counts(normalize=True)
 test_lv = test_pred_df.level.value_counts(normalize=True)
 
 fig, ax = plt.subplots(figsize=(10, 5))
@@ -86,7 +84,7 @@ fig.tight_layout(); fig.savefig(FIG / "level_distribution.png", bbox_inches="tig
 plt.show()
 
 # %% [markdown]
-# ### 11.3 UMAP/t-SNE ruang fitur final
+# ### 10.3 UMAP/t-SNE ruang fitur final
 #
 # UMAP dipakai bila tersedia; jika tidak, t-SNE pada 50 komponen PCA menjadi
 # fallback resmi. Warna panel kiri = level prediksi test; panel kanan = nama
@@ -138,7 +136,7 @@ fig.tight_layout(); fig.savefig(FIG / "umap_levels.png", bbox_inches="tight")
 plt.show()
 
 # %% [markdown]
-# ### 11.4 Contoh scope widening pada gambar test
+# ### 10.4 Contoh scope widening pada gambar test
 #
 # Tiap baris memperlihatkan gambar, level, rasio jarak/threshold, dan jalur pohon
 # dari leaf terdekat sampai node tempat ia berhenti.
@@ -168,13 +166,13 @@ fig.tight_layout(); fig.savefig(FIG / "scope_widening_examples.png", bbox_inches
 plt.show()
 
 # %% [markdown]
-# ### 11.5 Contoh pseudo-unknown: kelas asli vs tempat mendarat
+# ### 10.5 Contoh pseudo-unknown: kelas asli vs tempat mendarat
 
 # %%
-_pu = pd.DataFrame(pu_records)
+_pu = pu_df
 _ex = []
 for lv in ["tepat", "terlalu_umum", "salah_cabang", "mislabel"]:
-    sub = _pu[_pu.level == lv]
+    sub = _pu[_pu.hasil == lv]
     if len(sub):
         _ex += sub.sample(min(3, len(sub)), random_state=SEED).index.tolist()
 _ex = _ex[:12]
@@ -186,7 +184,7 @@ for ax, idx in zip(axes, _ex):
     path = train_df[train_df.image_id == r["image_id"]].path.iloc[0]
     ax.imshow(_img(path)); ax.axis("off")
     ax.set_title(f"Asli: {r['true_class']} ({r['coarse_group']})\n"
-                 f"Mendarat: {r['prediction']} [{r['level']}]\n"
+                 f"Mendarat: {r['prediction']} [{r['hasil']}]\n"
                  f"d/tau leaf={r['d1']:.2f}/{r['tau_leaf']:.2f}",
                  fontsize=8.5)
 for ax in axes[len(_ex):]:
@@ -196,7 +194,7 @@ fig.tight_layout(); fig.savefig(FIG / "pseudo_unknown_examples.png", bbox_inches
 plt.show()
 
 # %% [markdown]
-# ### 11.6 Galeri per label taksonomi
+# ### 10.6 Galeri per label taksonomi
 #
 # Galeri memuat contoh gambar test untuk label sub-cluster yang menerima paling
 # banyak gambar, sehingga isi tiap kategori bisa diperiksa secara visual.
@@ -224,7 +222,7 @@ plt.show()
 print(f"Sub-cluster yang digalerikan: {_labels}")
 
 # %% [markdown]
-# ### Temuan Seksi 11
+# ### Temuan Seksi 10
 #
 # Rasio jarak/threshold menegaskan tahap pertama: known mayoritas berada di
 # bawah `d/tau < 1` pada leaf, sedangkan pseudo-unknown bergeser ke kanan.
