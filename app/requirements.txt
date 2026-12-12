@@ -1,0 +1,2 @@
+# Dependensi tambahan untuk web app. Dependensi inti proyek ada di ../requirements.txt.
+gradio>=5.0

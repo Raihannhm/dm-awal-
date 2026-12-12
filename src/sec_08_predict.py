@@ -25,17 +25,31 @@ def build_runtime():
     leaf_space = load_json(ART / "leaf_space.json")
     th = load_json(ART / "thresholds.json")
     classes = leaf_space["classes"]
+    class_protos = np.load(ART / "class_prototypes.npy")
     return {
         "leaf_space": leaf_space, "route_space": load_json(ART / "route_space.json"),
         "classes": classes, "thresholds": th,
         "leaf_bank": np.load(ART / "class_prototype_bank.npy"),
         "tau_leaf": np.array([th["leaf"]["tau"][c] for c in classes]),
-        "root_centroid": root_centroid(np.load(ART / "class_prototypes.npy")),
+        "class_prototypes": class_protos,
+        "root_centroid": root_centroid(class_protos),
         "tau_root": th["root"]["tau"],
         "taxonomy": build_taxonomy(load_json(Path(CFG["CONFIG_DIR"]) / "taxonomy.json")),
         "route_P": np.load(ART / "route_prototypes.npy"),
         "route_k": th["route"]["k"], "route_alpha": th["route"]["alpha"],
     }
+
+
+def restrict_runtime(rt, known_classes):
+    """Runtime yang hanya mengenal ``known_classes`` (bank, threshold, root, rute)."""
+    idx = [rt["classes"].index(c) for c in known_classes]
+    sub = dict(rt)
+    sub["classes"] = list(known_classes)
+    sub["leaf_bank"] = rt["leaf_bank"][idx]
+    sub["tau_leaf"] = rt["tau_leaf"][idx]
+    sub["root_centroid"] = root_centroid(rt["class_prototypes"][idx])
+    sub["route_P"] = rt["route_P"][idx]
+    return sub
 
 
 # %%
@@ -106,13 +120,18 @@ display(test_pred_df[["image_id", "prediction", "level", "distance", "threshold"
 
 # %%
 # Uji asap: 2 train, 2 pseudo-unknown (class-fold 0), 2 test, 1 predict_image dari berkas.
+# Pseudo-unknown memakai runtime yang HANYA mengenal kelas known fold 0, agar kelas
+# yang ditahan benar-benar tidak ada di bank/threshold/root/prototipe rute.
+KNOWN_FOLD0 = class_folds[0]["known_classes"]
+RUNTIME_KNOWN0 = restrict_runtime(RUNTIME, KNOWN_FOLD0)
+assert not set(RUNTIME_KNOWN0["classes"]) & set(class_folds[0]["unknown_classes"])
 unknown_idx = np.flatnonzero(train_df.class_name.isin(class_folds[0]["unknown_classes"]))[:2]
 smoke = []
-for split, idxs, source_df, Z, R in [
-        ("train", [0, len(train_df) // 2], train_df, Z_train, R_train),
-        ("pseudo_unknown", unknown_idx, train_df, Z_train, R_train),
-        ("test", [0, len(test_df) // 2], test_df, Z_test, R_test)]:
-    for rec, idx in zip(predict_batch(Z[idxs], R[idxs], RUNTIME), idxs):
+for split, idxs, source_df, Z, R, rt in [
+        ("train", [0, len(train_df) // 2], train_df, Z_train, R_train, RUNTIME),
+        ("pseudo_unknown", unknown_idx, train_df, Z_train, R_train, RUNTIME_KNOWN0),
+        ("test", [0, len(test_df) // 2], test_df, Z_test, R_test, RUNTIME)]:
+    for rec, idx in zip(predict_batch(Z[idxs], R[idxs], rt), idxs):
         rec.update(image_id=source_df.image_id[idx], split=split,
                    true_class=source_df.class_name[idx])
         smoke.append(rec)
@@ -120,8 +139,14 @@ image_pred = predict_image(test_df.path[0], RUNTIME)
 image_pred.update(image_id=test_df.image_id[0], split="predict_image", true_class=None)
 smoke.append(image_pred)
 save_json(smoke, TAB / "predict_smoke_test.json")
+
+VALID_LEVELS = {"leaf", "sub_cluster", "root", "out_of_domain"}
+assert all(rec["level"] in VALID_LEVELS for rec in smoke)
+assert all((rec["node_id"] == -1) == (rec["level"] == "out_of_domain") for rec in smoke)
+for key in ["prediction", "level", "node_id", "path"]:
+    assert image_pred[key] == test_pred_df.iloc[0][key], f"predict_image != batch: {key}"
 print(f"predict_image vs prediksi batch (gambar yang sama): {image_pred['prediction']} / "
-      f"{test_pred_df.prediction[0]}")
+      f"{test_pred_df.prediction[0]} (sama, level {image_pred['level']})")
 display(pd.DataFrame(smoke)[["split", "image_id", "true_class", "prediction", "level",
                              "distance", "threshold", "route_share"]].round(4))
 

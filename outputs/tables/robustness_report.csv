@@ -1,0 +1,5 @@
+kondisi,n,prediction_changed,prediction_changed_pct,level_changed,level_changed_pct
+blur,5,2,0.4,2,0.4
+gelap,5,0,0.0,0,0.0
+crop,5,2,0.4,2,0.4
+rotasi,5,3,0.6,2,0.4

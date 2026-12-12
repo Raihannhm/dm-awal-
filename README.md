@@ -53,18 +53,23 @@ pertama kali dipakai (sel "Fungsi bantu").
 | 13 | diskusi, batasan, ringkasan + `FINAL_REPORT.md` |
 | 14 | evaluasi ground truth (30 unknown nyata) |
 
-## Proposed scenario
+## Skenario Uji Coba
 
-Skenario uji coba dan evaluasi yang dijalankan untuk memvalidasi metode:
+Skenario uji coba dan evaluasi untuk memvalidasi metode. Status di bawah hanya
+disebut "sudah dijalankan" bila datanya tersedia; data yang tidak ada dilewati
+dengan alasan jelas.
 
-1. **Closed-Set 5-Fold Grouped CV (Tabel A)** — menguji akurasi dan macro-F1 pada 60 spesies *known* menggunakan `StratifiedGroupKFold` (`dup_group` MD5 + pHash agar gambar kembar tidak bocor antar fold) serta *leaf retention* pada split `probe`.
-2. **Open-Set *Pseudo-Unknown* 12 Class-Fold *Nested CV* (Tabel B, C, C2, C3)** — menyembunyikan ±18 dari 60 kelas sebagai *pseudo-unknown* (mencakup skenario ada kerabat dan tanpa kerabat), sedangkan sisa kelas dibagi menjadi `fit` dan `probe`. Kalibrasi dilakukan secara *nested* (parameter tiap fold dipilih hanya dari 11 fold lainnya) untuk mengukur *mislabeling*, AUROC, skor *Hierarchical Appropriateness* (HA), sebaran hasil (`tepat`, `salah_cabang`, `terlalu_umum`, `mislabel`, `ood`), dan spesifisitas tingkat label.
-3. **Out-of-Domain Nyata — CIFAR-10 Kendaraan (Tabel D)** — menguji tahap penolakan `Non-Hewan` pada 400 gambar non-hewan nyata (pesawat, mobil, kapal, truk) yang batch arsipnya diverifikasi MD5 resmi.
+1. **Closed-Set 5-Fold Grouped CV (Tabel A)** — menguji akurasi dan macro-F1 pada 60 spesies *known* menggunakan `StratifiedGroupKFold` (`dup_group` MD5 + pHash agar gambar kembar tidak bocor antar fold).
+2. **Open-Set *Pseudo-Unknown* 12 Class-Fold *Nested CV* (Tabel B, C, C2, C3)** — menyembunyikan ±18 dari 60 kelas sebagai *pseudo-unknown* (mencakup skenario ada kerabat dan tanpa kerabat), sedangkan sisa kelas dibagi menjadi `fit` dan `probe`. Di dalam protokol ini diukur *leaf retention* pada split `probe`, *mislabeling*, AUROC, skor *Hierarchical Appropriateness* (HA), sebaran hasil (`tepat`, `salah_cabang`, `terlalu_umum`, `mislabel`, `ood`), dan spesifisitas tingkat label.
+3. **Out-of-Domain Nyata — CIFAR-10 Kendaraan (Tabel D)** — menguji tahap penolakan `Non-Hewan` pada 400 gambar non-hewan nyata (pesawat, mobil, kapal, truk) yang batch arsipnya diverifikasi MD5 resmi. Status: sudah dijalankan bila arsip CIFAR tersedia; dilewati bila tidak.
 4. **Observasi Test Tanpa Label & *Sanity Probe* Duplikat (Tabel E)** — memantau distribusi level prediksi pada data test serta memverifikasi 200 gambar test *near-duplicate* train tetap mendarat di `leaf`.
-5. **Uji Asap Inferensi (`predict_image` vs `predict_batch`)** — memverifikasi konsistensi hasil ekstraksi langsung dari path gambar terhadap prediksi batch dari cache.
+5. **Tes Prediksi (`tests/test_predict.py`)** — menguji batas threshold inklusif (jarak tepat di threshold = `leaf`, sedikit di atasnya = bukan `leaf`), satu kasus sintetis untuk tiap level (`leaf`, `sub_cluster`, `root`, `out_of_domain`) termasuk `prediction`, `level`, `node_id`, dan `path`, serta `predict_image` == `predict_batch` pada gambar yang sama. Status: sudah dijalankan; tes gambar asli ditandai `slow` dan dilewati bila data/bobot tidak tersedia.
 6. **Studi Ablasi A1–A4 (Seksi 12)** — membandingkan alternatif backbone *leaf* (A1), jumlah prototipe KMeans `k` (A2), backbone *rute* (A3), dan target *retention* 0,80 / 0,85 / 0,90 (A4).
 7. **Evaluasi Ground Truth 90 Kelas (Seksi 14)** — pengujian akhir tanpa mengubah parameter pada data test berlabel asli (`animals/`, dipetakan via MD5 setelah membuang duplikat train): 60 kelas *known* dan 30 kelas *unknown* nyata (dibandingkan dengan baseline pohon clustering).
-8. **Unit & Integration Test (`tests/`)** — `pytest` memverifikasi MD5/pHash & loader CIFAR-10 (`test_data.py`), jarak bank/z-score & pembagian fold (`test_openset.py`), struktur pohon/routing/konsistensi JSON (`test_taxonomy.py`), serta perakitan notebook (`test_build_notebook.py`).
+8. **Tes Unit (`tests/`)** — `pytest` memverifikasi MD5/pHash & loader CIFAR-10 (`test_data.py`), jarak bank/z-score & pembagian fold (`test_openset.py`), struktur pohon/routing/konsistensi JSON (`test_taxonomy.py`), prediksi & batas threshold (`test_predict.py`), input aneh/rusak (`test_input_robustness.py`), serta perakitan notebook (`test_build_notebook.py`). Status: sudah dijalankan.
+9. **Non-Hewan Beragam per Kategori** — `scripts/eval_ood_categories.py` membaca `data/ood/<kategori>/*.jpg` untuk orang, makanan, tanaman, ruangan, boneka, dan kartun, lalu menulis tingkat penolakan per kategori ke `outputs/tables/table_ood_categories.csv`. Status: belum dijalankan karena folder kategori belum tersedia (saat ini `data/ood/` hanya berisi subfolder bernomor); skrip melewati folder yang tidak ada.
+10. **Ketahanan Prediksi** — `scripts/eval_robustness.py` menerapkan blur, gelap, crop, dan rotasi pada sampel `data/test` dengan seed tetap, lalu melaporkan persentase prediksi yang berubah ke `outputs/tables/robustness_report.csv`. Ini laporan, bukan pass/fail. Status: sudah dijalankan dengan sampel kecil (5 gambar).
+11. **Input Aneh** — `tests/test_input_robustness.py` memverifikasi grayscale, PNG transparan (RGBA), gambar sangat kecil, dan file rusak (harus diproses atau memberi error yang jelas). Status: sudah dijalankan bersama `pytest`.
 
 ## Struktur folder
 ```
