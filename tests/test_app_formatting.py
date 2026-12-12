@@ -41,3 +41,16 @@ def test_leaf_similarity_formula_and_clamp():
     assert leaf_similarity(1.0, 1.0) == 0.0
     assert leaf_similarity(2.0, 1.0) == 0.0
     assert level_label("unknown") == "Tidak diketahui"
+
+
+def test_gate_rejection_details_mention_clip_margin():
+    rt = make_runtime()
+    record = {"prediction": "Non-Hewan", "level": "out_of_domain", "node_id": -1,
+              "path": [], "nearest_leaf": "cat", "nearest_leaf_distance": 0.4,
+              "distance": 0.7, "threshold": 0.2, "animal_gate_reject": True,
+              "animal_margin": -0.1, "animal_gate_threshold": -0.025,
+              "rejection_source": "gate"}
+    result = format_result(record, rt)
+    assert result["level"] == "Non-Hewan"
+    assert "CLIP" in result["details"]
+    assert "Margin hewan - non-hewan" in result["details"]

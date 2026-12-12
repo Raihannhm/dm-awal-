@@ -1,0 +1,55 @@
+{
+  "enabled": true,
+  "clip_model": "ViT-B-16",
+  "clip_pretrained": "openai",
+  "force_quick_gelu": true,
+  "threshold_margin": -0.025082483887672424,
+  "min_train_animal_pass": 0.99,
+  "train_animal_pass": 0.9903772132409546,
+  "calibration_ood_rejection": 0.7851239669421488,
+  "prompts": {
+    "animal": [
+      "a photo of an animal",
+      "a photo of a wild animal",
+      "a close-up photo of an animal",
+      "a photo of a pet"
+    ],
+    "human": [
+      "a photo of a person",
+      "a photo of a human",
+      "a photo of people",
+      "a portrait of a person"
+    ],
+    "food": [
+      "a photo of food",
+      "a photo of a meal",
+      "a photo of a dish",
+      "a photo of something to eat"
+    ],
+    "plant": [
+      "a photo of a plant",
+      "a photo of a flower",
+      "a photo of a tree",
+      "a photo of leaves"
+    ],
+    "room": [
+      "a photo of a room",
+      "a photo of an indoor scene",
+      "a photo of furniture indoors",
+      "a photo of a bedroom or living room"
+    ],
+    "street": [
+      "a photo of a street",
+      "a photo of an outdoor street scene",
+      "a photo of a road",
+      "a photo of a city street"
+    ],
+    "vehicle": [
+      "a photo of a vehicle",
+      "a photo of a car",
+      "a photo of a train",
+      "a photo of a boat or airplane"
+    ]
+  },
+  "note": "Ambang margin dikalibrasi dari train animals dengan syarat minimal 99% lolos; OOD kalibrasi hanya dipakai untuk laporan."
+}

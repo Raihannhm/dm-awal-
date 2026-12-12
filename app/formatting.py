@@ -84,6 +84,21 @@ def format_result(record, runtime):
             f"- Spesies terdekat hanya informasi, bukan hasil: **{nearest}** "
             f"(jarak {nearest_distance}).",
         ])
+    elif level == "out_of_domain" and record.get("animal_gate_reject"):
+        lines = [
+            "- Gerbang hewan zero-shot (CLIP ViT-B/16) menilai gambar ini lebih "
+            "mirip **non-hewan** daripada hewan, sehingga ditolak sebagai Non-Hewan.",
+            f"- Margin hewan - non-hewan: {_fmt(record.get('animal_margin'))} "
+            f"(ambang {_fmt(record.get('animal_gate_threshold'))}).",
+        ]
+        if record.get("rejection_source") == "pipeline+gate":
+            lines.append(
+                f"- Pipeline juga menolak lewat jarak root: {_fmt(record.get('distance'))} "
+                f"(threshold {_fmt(record.get('threshold'))}).")
+        lines.append(
+            f"- Spesies terdekat hanya informasi, bukan hasil: **{nearest}** "
+            f"(jarak {nearest_distance}).")
+        details = "\n".join(lines)
     elif level == "out_of_domain":
         details = "\n".join([
             "- Jarak ke pusat seluruh kelas hewan melebihi threshold Non-Hewan, "

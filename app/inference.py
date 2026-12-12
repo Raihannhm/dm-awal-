@@ -9,6 +9,7 @@ ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
+from app.animal_gate import AnimalGate, apply_animal_gate  # noqa: E402
 from app.src_loader import load_helpers  # noqa: E402
 from extract_features import encode_paths, load_model  # noqa: E402
 
@@ -27,11 +28,13 @@ class HosrEngine:
         globals_["CFG"] = {"CONFIG_DIR": str(ROOT / "configs")}
         self.runtime = self.H.build_runtime()
         self.models = {}
+        self.gate = None
         if load_models:
             names = {self.runtime["leaf_space"]["backbone"],
                      self.runtime["route_space"]["backbone"]}
             for name in names:
                 self.models[name] = load_model(name)
+            self.gate = AnimalGate()
 
     def _encode(self, backbone, path):
         model, transform, device, _ = self.models[backbone]
@@ -53,6 +56,7 @@ class HosrEngine:
                 f"Berkas tidak bisa dibaca sebagai gambar (rusak atau format tidak "
                 f"didukung): {exc}") from exc
 
+        gate_score = self.gate.score_image(image) if self.gate else None
         leaf_bb = self.runtime["leaf_space"]["backbone"]
         route_bb = self.runtime["route_space"]["backbone"]
         try:
@@ -65,4 +69,6 @@ class HosrEngine:
             raise ImageInputError(f"Gagal memproses gambar: {exc}") from exc
 
         record = self.H.predict_batch(z, r, self.runtime)[0]
+        if gate_score is not None:
+            record = apply_animal_gate(record, self.runtime, gate_score)
         return record, image

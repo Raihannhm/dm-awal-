@@ -1,11 +1,17 @@
 #!/usr/bin/env python
 """Tingkat penolakan Non-Hewan per kategori di data/ood/<kategori>/*.jpg.
 
-Membaca enam kategori (orang, makanan, tanaman, ruangan, boneka, kartun), lalu
-menjalankan tahap prediksi yang sama dengan inferensi (artefak di
-outputs/artifacts/). Hasil per kategori ditulis ke
-outputs/tables/table_ood_categories.csv. Skrip tidak membuat/mengunduh gambar;
-folder yang tidak ada dilewati dengan pesan jelas.
+Kategori mengikuti nama folder asli di data/ood/ persis: Food, Human, Plant,
+Room And Street, Vehicle. Boneka/kartun tidak dites karena foldernya tidak ada.
+Skrip menjalankan tahap prediksi yang sama dengan inferensi (artefak di
+outputs/artifacts/) dan menulis:
+
+- outputs/tables/table_ood_categories.csv
+- outputs/figures/ood_rejection_by_category.png
+
+Fitur OOD di-cache di outputs/cache/features/ood/ supaya skrip OOD dan UMAP
+tidak mengekstrak ulang. Skrip tidak membuat/mengunduh gambar; folder yang
+tidak ada dilewati dengan pesan jelas.
 """
 from pathlib import Path
 import sys
@@ -13,15 +19,22 @@ import sys
 import numpy as np
 import pandas as pd
 
+import matplotlib
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt  # noqa: E402
+
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "tests"))
+sys.path.insert(0, str(Path(__file__).resolve().parent))
 
+from ood_features import (CATEGORIES, OOD_ROOT, available_categories,  # noqa: E402
+                          category_paths, load_or_encode)
 from src_loader import load_helpers  # noqa: E402
 
-CATEGORIES = ["orang", "makanan", "tanaman", "ruangan", "boneka", "kartun"]
-IMAGE_EXTS = {".jpg", ".jpeg", ".png"}
 OUT_TABLE = ROOT / "outputs" / "tables" / "table_ood_categories.csv"
+OUT_FIG = ROOT / "outputs" / "figures" / "ood_rejection_by_category.png"
+LEVELS = ["leaf", "sub_cluster", "root", "out_of_domain"]
 
 
 def load_runtime():
@@ -34,30 +47,46 @@ def load_runtime():
     return H, H.build_runtime()
 
 
-def image_paths(folder):
-    return sorted(p for p in folder.iterdir()
-                  if p.is_file() and p.suffix.lower() in IMAGE_EXTS)
+def make_encoder(H, extract_features, backbone, models):
+    """Callable paths -> fitur L2; model backbone dimuat sekali lalu dipakai ulang."""
+    def encode(paths):
+        if backbone not in models:
+            models[backbone] = extract_features.load_model(backbone)
+        model, transform, device, _ = models[backbone]
+        return H.normalize(extract_features.encode_paths(
+            model, transform, device, [str(p) for p in paths], batch_size=32))
+    return encode
 
 
-def encode(H, extract_features, backbone, paths):
-    model, transform, device, _ = extract_features.load_model(backbone)
-    return H.normalize(extract_features.encode_paths(
-        model, transform, device, [str(p) for p in paths], batch_size=32))
+def plot_rejection(table):
+    fig, ax = plt.subplots(figsize=(8, 4.5))
+    y = table["rejection_rate"].to_numpy()
+    bars = ax.bar(table["kategori"], y, color="#e76f51")
+    ax.set_ylim(0, 1.0)
+    ax.set_ylabel("Tingkat penolakan Non-Hewan")
+    ax.set_title("Tingkat Penolakan Non-Hewan per Kategori OOD")
+    ax.grid(axis="y", alpha=0.25)
+    for bar, val, n in zip(bars, y, table["n"]):
+        ax.text(bar.get_x() + bar.get_width() / 2, val + 0.02,
+                f"{val:.1%}\n(n={n})", ha="center", va="bottom", fontsize=9)
+    fig.tight_layout()
+    OUT_FIG.parent.mkdir(parents=True, exist_ok=True)
+    fig.savefig(OUT_FIG, bbox_inches="tight")
+    plt.close(fig)
 
 
 def main():
-    data_root = ROOT / "data" / "ood"
-    if not data_root.is_dir():
-        print(f"Dilewati: folder {data_root} tidak ada.")
+    if not OOD_ROOT.is_dir():
+        print(f"Dilewati: folder {OOD_ROOT} tidak ada.")
         return 0
 
-    available = [(c, data_root / c) for c in CATEGORIES if (data_root / c).is_dir()]
+    available = [(c, OOD_ROOT / c) for c in available_categories()]
     missing = [c for c in CATEGORIES if c not in {a for a, _ in available}]
     if missing:
         print(f"Kategori tidak ditemukan (dilewati): {', '.join(missing)}")
     if not available:
-        subdirs = sorted(p.name for p in data_root.iterdir() if p.is_dir())
-        print(f"Dilewati: tidak ada folder kategori {CATEGORIES} di {data_root}.")
+        subdirs = sorted(p.name for p in OOD_ROOT.iterdir() if p.is_dir())
+        print(f"Dilewati: tidak ada folder kategori {CATEGORIES} di {OOD_ROOT}.")
         if subdirs:
             print(f"Subfolder yang ada: {', '.join(subdirs)} (bukan kategori yang diminta).")
         return 0
@@ -71,23 +100,31 @@ def main():
 
     leaf_bb = rt["leaf_space"]["backbone"]
     route_bb = rt["route_space"]["backbone"]
+    models, encoders = {}, {}
     rows = []
     for category, folder in available:
-        paths = image_paths(folder)
+        paths = category_paths(category)
         if not paths:
             print(f"Kategori {category} dilewati: tidak ada gambar di {folder}.")
             continue
         try:
-            Z = encode(H, extract_features, leaf_bb, paths)
-            R = encode(H, extract_features, route_bb, paths)
+            if leaf_bb not in encoders:
+                encoders[leaf_bb] = make_encoder(H, extract_features, leaf_bb, models)
+            Z = load_or_encode(leaf_bb, category, paths, encoders[leaf_bb])
+            if route_bb == leaf_bb:
+                R = Z
+            else:
+                if route_bb not in encoders:
+                    encoders[route_bb] = make_encoder(H, extract_features, route_bb, models)
+                R = load_or_encode(route_bb, category, paths, encoders[route_bb])
             records = H.predict_batch(Z, R, rt)
         except Exception as exc:
             print(f"Kategori {category} dilewati: gagal memproses gambar: {exc}")
             continue
-        levels = pd.Series([r["level"] for r in records]).value_counts()
+        counts = pd.Series([r["level"] for r in records]).value_counts()
         row = {"kategori": category, "n": len(records)}
-        for level in ["leaf", "sub_cluster", "root", "out_of_domain"]:
-            row[level] = int(levels.get(level, 0))
+        for level in LEVELS:
+            row[level] = int(counts.get(level, 0))
         row["rejection_rate"] = row["out_of_domain"] / row["n"]
         rows.append(row)
         print(f"{category}: {row['out_of_domain']}/{row['n']} ditolak "
@@ -99,7 +136,9 @@ def main():
     table = pd.DataFrame(rows)
     OUT_TABLE.parent.mkdir(parents=True, exist_ok=True)
     table.to_csv(OUT_TABLE, index=False)
+    plot_rejection(table)
     print(f"Tabel ditulis: {OUT_TABLE}")
+    print(f"Grafik ditulis: {OUT_FIG}")
     return 0
 
 

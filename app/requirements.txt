@@ -1,2 +1,4 @@
 # Dependensi tambahan untuk web app. Dependensi inti proyek ada di ../requirements.txt.
 gradio>=5.0
+shap==0.54.1
+opencv-python-headless==5.1.0.95
