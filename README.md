@@ -53,6 +53,19 @@ pertama kali dipakai (sel "Fungsi bantu").
 | 13 | diskusi, batasan, ringkasan + `FINAL_REPORT.md` |
 | 14 | evaluasi ground truth (30 unknown nyata) |
 
+## Proposed scenario
+
+Skenario uji coba dan evaluasi yang dijalankan untuk memvalidasi metode:
+
+1. **Closed-Set 5-Fold Grouped CV (Tabel A)** — menguji akurasi dan macro-F1 pada 60 spesies *known* menggunakan `StratifiedGroupKFold` (`dup_group` MD5 + pHash agar gambar kembar tidak bocor antar fold) serta *leaf retention* pada split `probe`.
+2. **Open-Set *Pseudo-Unknown* 12 Class-Fold *Nested CV* (Tabel B, C, C2, C3)** — menyembunyikan ±18 dari 60 kelas sebagai *pseudo-unknown* (mencakup skenario ada kerabat dan tanpa kerabat), sedangkan sisa kelas dibagi menjadi `fit` dan `probe`. Kalibrasi dilakukan secara *nested* (parameter tiap fold dipilih hanya dari 11 fold lainnya) untuk mengukur *mislabeling*, AUROC, skor *Hierarchical Appropriateness* (HA), sebaran hasil (`tepat`, `salah_cabang`, `terlalu_umum`, `mislabel`, `ood`), dan spesifisitas tingkat label.
+3. **Out-of-Domain Nyata — CIFAR-10 Kendaraan (Tabel D)** — menguji tahap penolakan `Non-Hewan` pada 400 gambar non-hewan nyata (pesawat, mobil, kapal, truk) yang batch arsipnya diverifikasi MD5 resmi.
+4. **Observasi Test Tanpa Label & *Sanity Probe* Duplikat (Tabel E)** — memantau distribusi level prediksi pada data test serta memverifikasi 200 gambar test *near-duplicate* train tetap mendarat di `leaf`.
+5. **Uji Asap Inferensi (`predict_image` vs `predict_batch`)** — memverifikasi konsistensi hasil ekstraksi langsung dari path gambar terhadap prediksi batch dari cache.
+6. **Studi Ablasi A1–A4 (Seksi 12)** — membandingkan alternatif backbone *leaf* (A1), jumlah prototipe KMeans `k` (A2), backbone *rute* (A3), dan target *retention* 0,80 / 0,85 / 0,90 (A4).
+7. **Evaluasi Ground Truth 90 Kelas (Seksi 14)** — pengujian akhir tanpa mengubah parameter pada data test berlabel asli (`animals/`, dipetakan via MD5 setelah membuang duplikat train): 60 kelas *known* dan 30 kelas *unknown* nyata (dibandingkan dengan baseline pohon clustering).
+8. **Unit & Integration Test (`tests/`)** — `pytest` memverifikasi MD5/pHash & loader CIFAR-10 (`test_data.py`), jarak bank/z-score & pembagian fold (`test_openset.py`), struktur pohon/routing/konsistensi JSON (`test_taxonomy.py`), serta perakitan notebook (`test_build_notebook.py`).
+
 ## Struktur folder
 ```
 src/                  seksi notebook (format percent)
@@ -81,4 +94,4 @@ python -m pytest -q tests
 `data/` dan `animals/` tidak di-commit. Path gambar disusun ulang dari
 `image_id`, jadi cache di `outputs/cache/` valid di mesin mana pun.
 Keputusan desain & riwayatnya: `outputs/DECISIONS.md`; masalah terbuka:
-`outputs/ISSUES.md`.
+`outputs/ISSUES.md`; penjelasan kode per seksi: `PENJELASAN_KODE.md`.
